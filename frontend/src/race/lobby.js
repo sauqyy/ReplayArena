@@ -1,6 +1,6 @@
 // Race screens outside the chart: create or join, the waiting room, and the results.
 import './race.css';
-import { avatar, call, clock, COLORS, esc, money, post, signed, standings, tone } from './api.js';
+import { avatar, label, call, clock, COLORS, esc, money, post, signed, standings, tone } from './api.js';
 
 const SESSIONS = [
   { id: 'asia', name: 'Asia', from: 20, mins: 240 },
@@ -21,7 +21,7 @@ let server = {}; // /api/config: desktop app or invited guest, and the online ad
 let invited = null; // the lobby a guest was invited to
 const $ = (s) => root.querySelector(s);
 const show = (html) => {
-  root.innerHTML = `<header class="lb-bar"><b>NQ Replay</b>${server.guest ? '' : `<a href="${location.pathname}">Back to my backtest</a>`}</header><main>${html}</main>`;
+  root.innerHTML = `<header class="lb-bar"><b><img src="/mark.svg" alt="">ReplayArena</b>${server.guest ? '' : `<a href="${location.pathname}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Back to my backtest</a>`}</header><main>${html}</main>`;
 };
 const stop = () => { clearInterval(timer); timer = null; };
 const dayBars = (sessions) => SESSIONS.map((s) => `<i class="${!sessions.length || sessions.includes(s.id) ? 'on' : ''}" style="left:${(((s.from + 6) % 24) / 24) * 100}%;width:${(s.mins / 1440) * 100}%"></i>`).join('');
@@ -35,13 +35,16 @@ const rules = (s) => `<dl>
   <dt>Players</dt><dd>Up to ${s.max}</dd>
 </dl>`;
 
-export async function openLobby(code) {
-  server = await fetch('/api/config').then((r) => r.json()).catch(() => ({}));
-  invited = server.guest ? code?.toUpperCase() : null;
+// `embedded`: inside the dashboard's Matches tab. Guests get the whole page instead.
+export async function openLobby(code, embedded = false) {
+  if (root) return; // already open; it keeps its place while other tabs are shown
   root = document.createElement('div');
   root.id = 'lobby';
+  server = await fetch('/api/config').then((r) => r.json()).catch(() => ({}));
+  invited = server.guest ? code?.toUpperCase() : null;
+  if (embedded) root.className = 'embedded';
+  else document.body.classList.add('in-lobby');
   document.body.append(root);
-  document.body.classList.add('in-lobby');
   if (code) enter(code);
   else setup();
 }
@@ -237,9 +240,9 @@ function paintRoom(view) {
   const me = players.find((p) => p.name === view.me);
   const canStart = players.length > 1 && players.every((p) => p.ready);
   const set = (el, html) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } };
-  set($('#seats'), players.map((p) => `<div class="seat ${p.ready ? 'ready' : ''}">${avatar(p, 'big')}<b>${esc(p.name)}${p.host ? ' (host)' : ''}</b><small>${p.ready ? 'Ready' : 'Not ready'}</small></div>`).join('')
+  set($('#seats'), players.map((p) => `<div class="seat ${p.ready ? 'ready' : ''}">${avatar(p, 'big')}<b>${esc(label(p))}${p.host ? ' (host)' : ''}</b><small>${p.ready ? 'Ready' : 'Not ready'}</small></div>`).join('')
     + '<div class="seat empty">Open seat</div>'.repeat(Math.max(0, view.settings.max - players.length)));
-  set($('#msgs'), view.chat.map(([name, text]) => `<li>${avatar(players.find((p) => p.name === name) ?? { name, color: '#666' }, 'tiny')}<b>${esc(name)}</b><span>${esc(text)}</span></li>`).join('') || '<li>Say hi while everyone joins.</li>');
+  set($('#msgs'), view.chat.map(([name, text]) => `<li>${avatar(players.find((p) => p.name === name) ?? { name, color: '#666' }, 'tiny')}<b>${esc(label(players.find((p) => p.name === name) ?? { name }))}</b><span>${esc(text)}</span></li>`).join('') || '<li>Say hi while everyone joins.</li>');
   set($('#actions'), me.host
     ? `<button class="primary wide" id="go" ${canStart ? '' : 'disabled'}>Start game</button><p class="hint">${canStart ? 'Everyone is ready.' : players.length < 2 ? 'Waiting for a second player.' : 'Waiting for everyone to be ready.'}</p>`
     : `<button class="primary wide" id="ready" data-ready="${me.ready}">${me.ready ? 'Ready. Click to undo' : 'I am ready'}</button><p class="hint">The host starts the game.</p>`);
@@ -259,19 +262,19 @@ function drawStandings(view, update) {
   const line = (p) => `<polyline points="${[[0, s.account], ...p.history].map(([t, v]) => `${((Math.min(t, length) / length) * 800).toFixed(1)},${y(v - s.account).toFixed(1)}`).join(' ')}" fill="none" stroke="${p.color}" stroke-width="${p.me ? 3 : 1.6}" stroke-linejoin="round"/>`;
   show(`
     <div class="center">${done
-      ? `<h1>${winner.me ? 'You win' : `${esc(winner.name)} wins`}</h1><p>${winner.profit > 0 ? `${signed(winner.profit)} on a ${money(s.account)} account.` : 'Nobody made a profit. This one lost the least.'}</p>`
+      ? `<h1>${winner.me ? 'You win' : `${esc(label(winner))} wins`}</h1><p>${winner.profit > 0 ? `${signed(winner.profit)} on a ${money(s.account)} account.` : 'Nobody made a profit. This one lost the least.'}</p>`
       : `<h1>${clock(view.end_at - view.now)}</h1><p>You are finished. Waiting for the others.</p>`}</div>
     <div class="podium">${podium.map((p) => {
       const n = table.indexOf(p) + 1;
-      return `<div class="step" style="--c:${n === 1 ? '#e9c46a' : p.color};--h:${[170, 120, 90][n - 1]}px">${avatar(p, 'big')}<b>${esc(p.name)}</b><span class="${tone(p.profit)}">${signed(p.profit)}</span><div class="block ${done ? '' : 'still'}"><strong>${n}</strong></div></div>`;
+      return `<div class="step" style="--c:${n === 1 ? '#e9c46a' : p.color};--h:${[170, 120, 90][n - 1]}px">${avatar(p, 'big')}<b>${esc(label(p))}</b><span class="${tone(p.profit)}">${signed(p.profit)}</span><div class="block ${done ? '' : 'still'}"><strong>${n}</strong></div></div>`;
     }).join('')}</div>
     <div class="panel table"><table>
       <thead><tr><th>Player</th><th>Profit</th><th>Trades</th><th>Win rate</th><th>Best trade</th><th>Worst drawdown</th></tr></thead>
-      <tbody>${table.map((p) => `<tr><td>${avatar(p, 'tiny')}${esc(p.name)}${p.out ? ' (out)' : ''}</td><td class="${tone(p.profit)}">${signed(p.profit)}</td><td>${p.trades}</td>
+      <tbody>${table.map((p) => `<tr><td>${avatar(p, 'tiny')}${esc(label(p))}${p.out ? ' (out)' : ''}</td><td class="${tone(p.profit)}">${signed(p.profit)}</td><td>${p.trades}</td>
         <td>${p.trades ? `${Math.round((p.wins / p.trades) * 100)}%` : '-'}</td><td>${p.trades ? signed(p.best) : '-'}</td><td>${money(p.worst_drawdown)}</td></tr>`).join('')}</tbody></table></div>
     <div class="panel chartbox"><h2>How the game went</h2>
       <svg viewBox="0 0 800 220" role="img" aria-label="Profit of every player over the game"><path d="M0 ${y(0).toFixed(1)}H800" stroke="rgba(255,255,255,.2)" stroke-dasharray="4 4"/>${table.map(line).join('')}</svg>
-      <div class="legend">${table.map((p) => `<span style="--c:${p.color}">${esc(p.name)}</span>`).join('')}</div>
+      <div class="legend">${table.map((p) => `<span style="--c:${p.color}">${esc(label(p))}</span>`).join('')}</div>
     </div>
     ${done ? '<div class="actions"><button class="primary" id="again">Play again</button><button id="new">New lobby</button></div>' : ''}`);
   if (!done) return;

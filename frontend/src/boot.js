@@ -3,6 +3,8 @@ import './style.css';
 import './login.css';
 import { showGuest, showLogin, showMessage } from './login.js';
 import { logout, prepare } from './sync.js';
+import { loadProfile } from './profile.js';
+import { cloudStart } from './cloud.js';
 
 async function boot() {
   const r = await fetch('/api/me');
@@ -16,10 +18,17 @@ async function boot() {
   await prepare(user.name);
   window.__account = { name: user.name, logout };
   window.__desktop = Boolean(config.app); // the app's own window: it can update itself
+  if (!user.guest) {
+    await cloudStart(user.name); // brings in changes made on another computer
+    await loadProfile();
+  }
   document.body.classList.remove('signing-in');
   // guests only have their lobby and its races, not the backtester
   if (user.guest && !query.has('lobby') && !query.get('race')) return location.replace(`?lobby=${user.guest}`);
-  if (query.has('lobby')) return (await import('./race/lobby.js')).openLobby(query.get('lobby'));
+  if (query.has('lobby')) {
+    if (user.guest) return (await import('./race/lobby.js')).openLobby(query.get('lobby'));
+    window.__matches = { code: query.get('lobby') }; // opens the dashboard on its Matches tab
+  }
   if (query.get('race') && !(await joinRace(query.get('race'), user.name))) return;
   await import('./main.js');
 }

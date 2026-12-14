@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NQ Replay Setup</title>
+<title>ReplayArena Setup</title>
 <style>
   @font-face { font-family: 'Geist'; src: url('geist.woff2') format('woff2'); font-weight: 100 900; }
   :root { --ground: #0a0b10; --ink: #eceae4; --muted: #8a8f9c; --up: #2bb39a; --down: #e0626d; --now: #5b86ff; }
@@ -12,6 +12,7 @@
   body { font: 14px/1.5 'Geist', system-ui, sans-serif; background: var(--ground); color: var(--ink); user-select: none; cursor: default; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
   header { position: fixed; inset: 0 0 auto; height: 48px; display: flex; align-items: center; justify-content: space-between; padding-left: 36px; }
+  header .brand { display: flex; align-items: center; gap: 9px; pointer-events: none; }
   header span { font-weight: 600; letter-spacing: -.01em; pointer-events: none; }
   header div { display: flex; height: 100%; }
   header button { width: 46px; background: none; border: 0; color: var(--muted); cursor: pointer; }
@@ -53,7 +54,7 @@
 <body>
 <canvas id="tape" aria-hidden="true"></canvas>
 <header data-tauri-drag-region>
-  <span>NQ Replay</span>
+  <div class="brand"><svg width="30" xmlns="http://www.w3.org/2000/svg" viewBox="78 306 868 412"><defs><linearGradient id="l" gradientUnits="userSpaceOnUse" x1="56" y1="0" x2="456" y2="0"><stop offset="0" stop-color="#8e9096"/><stop offset=".22" stop-color="#ffffff"/><stop offset=".5" stop-color="#e9e2d0"/><stop offset=".78" stop-color="#e6c883"/><stop offset="1" stop-color="#9a7638"/></linearGradient></defs><g transform="scale(2)"><path d="M256 256C300 190 340 170 374 170C424 170 456 208 456 256S424 342 374 342C340 342 300 322 256 256S172 170 138 170C88 170 56 208 56 256S88 342 138 342C172 342 212 322 256 256Z" fill="none" stroke="url(#l)" stroke-width="34" stroke-linejoin="round"/></g></svg><span>ReplayArena</span></div>
   <div>
     <button id="min" aria-label="Minimize"><svg width="12" height="12"><path d="M1 6h10" stroke="currentColor"/></svg></button>
     <button id="close" aria-label="Close"><svg width="12" height="12"><path d="M1.5 1.5l9 9m0-9l-9 9" stroke="currentColor"/></svg></button>
@@ -253,7 +254,7 @@
     doneAt = now;
     $('title').textContent = 'Ready to trade.';
     $('sub').textContent = 'Your price data is included. Open it and start replaying.';
-    $('label').textContent = 'Open NQ Replay';
+    $('label').textContent = 'Open ReplayArena';
     $('go').hidden = false;
     $('note').hidden = true;
     $('go').focus();
@@ -285,7 +286,7 @@
     finished = false;
     startedAt = performance.now();
     $('title').textContent = 'Installing';
-    $('sub').textContent = 'Watch the tape. It fills as NQ Replay is set up.';
+    $('sub').textContent = 'Watch the tape. It fills as ReplayArena is set up.';
     $('go').hidden = true;
     $('opt').hidden = true;
     $('note').hidden = true;

@@ -1,4 +1,4 @@
-// NQ Replay Setup: an animated window around the packaged (NSIS) installer, which it runs silently.
+// ReplayArena Setup: an animated window around the packaged (NSIS) installer, which it runs silently.
 // The installer, price data included, is appended to this program by pack.py.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -26,7 +26,7 @@ fn unpack(to: &Path) -> io::Result<()> {
 
 #[tauri::command]
 async fn install(app: AppHandle, desktop: bool) -> Result<(), String> {
-    let shortcut = app.path().desktop_dir().map_err(|e| e.to_string())?.join("NQ Replay.lnk");
+    let shortcut = app.path().desktop_dir().map_err(|e| e.to_string())?.join("ReplayArena.lnk");
     let had_shortcut = shortcut.exists();
     tauri::async_runtime::spawn_blocking(move || {
         let file = std::env::temp_dir().join(format!("nq-replay-{}.exe", std::process::id()));
@@ -40,7 +40,7 @@ async fn install(app: AppHandle, desktop: bool) -> Result<(), String> {
                 }
                 Ok(())
             }
-            Ok(s) => Err(format!("The install stopped ({s}). Close NQ Replay if it is open, then try again.")),
+            Ok(s) => Err(format!("The install stopped ({s}). Close ReplayArena if it is open, then try again.")),
             Err(e) => Err(format!("Could not start the install: {e}")),
         }
     })
@@ -50,8 +50,8 @@ async fn install(app: AppHandle, desktop: bool) -> Result<(), String> {
 
 #[tauri::command]
 fn launch(app: AppHandle) -> Result<(), String> {
-    let program = app.path().local_data_dir().map_err(|e| e.to_string())?.join("NQ Replay").join("nq-replay.exe");
-    Command::new(program).spawn().map_err(|e| format!("Could not open NQ Replay: {e}. Find it in the Start menu."))?;
+    let program = app.path().local_data_dir().map_err(|e| e.to_string())?.join("ReplayArena").join("ReplayArena.exe");
+    Command::new(program).spawn().map_err(|e| format!("Could not open ReplayArena: {e}. Find it in the Start menu."))?;
     app.exit(0);
     Ok(())
 }

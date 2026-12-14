@@ -1,4 +1,4 @@
-# NQ Replay
+# ReplayArena
 
 Local bar-replay backtester for NQ/MNQ, using the Databento parquet files in `data/`.
 
@@ -9,6 +9,8 @@ The Windows app (`src-tauri/`) has its own Rust server, so it needs no Python. P
 - **Check for updates** (dashboard) installs the newest GitHub release. An update carries the app only; the data already on the computer stays.
 - **Publish an update:** raise `version` in `src-tauri/tauri.conf.json`, commit, then `python release.py "What changed"`. It signs with `~/.tauri/nqreplay.key`; keep a backup of that file, because installed apps reject updates signed with any other key.
 - **Full setup with price data** (for your own computers, do not publish it): build the frontend, then `tauri build --config src-tauri/tauri.data.conf.json`, then `tauri build --no-bundle` in `installer/` with `CARGO_TARGET_DIR` set to `src-tauri/target`, then `python installer/pack.py`.
+
+**Cloud sync (optional):** run `supabase/schema.sql` once in the Supabase SQL editor, then sign in under **Edit profile**. It copies progress and profile between computers; journal screenshots stay on the computer that took them.
 
 ## Run from source
 

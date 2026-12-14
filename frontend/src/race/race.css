@@ -54,7 +54,11 @@ body.in-lobby #app, body.in-lobby #dashboard { display: none !important; }
 #lobby button.primary { background: var(--ink); border-color: var(--ink); color: #0a0a0d; font-weight: 600; }
 #lobby button.wide { width: 100%; padding: 14px; font-size: 15px; }
 #lobby .lb-bar { display: flex; justify-content: space-between; align-items: center; padding: 14px clamp(16px, 3vw, 32px); border-bottom: 1px solid var(--edge); }
-#lobby .lb-bar a { color: var(--mute); }
+#lobby .lb-bar b { display: flex; align-items: center; gap: 9px; }
+#lobby .lb-bar b img { width: 32px; }
+#lobby .lb-bar a { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px 0 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--raise); color: var(--ink); text-decoration: none; transition: border-color .15s; }
+#lobby .lb-bar a:hover { border-color: rgba(255,255,255,.3); }
+#lobby .lb-bar a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 #lobby main { max-width: 1180px; margin: 0 auto; padding: 28px clamp(14px, 3vw, 32px) 56px; }
 #lobby .lb-error { min-height: 20px; margin: 0 0 8px; color: #ff7a85; }
 #lobby .panel { background: linear-gradient(180deg, rgba(255,255,255,.025), transparent 120px), var(--panel); border: 1px solid var(--edge); border-radius: 18px; padding: 20px; }
@@ -111,6 +115,7 @@ body.in-lobby #app, body.in-lobby #dashboard { display: none !important; }
 #lobby th, #lobby td { padding: 11px 10px; border-top: 1px solid var(--edge); text-align: right; white-space: nowrap; }
 #lobby th:first-child, #lobby td:first-child { text-align: left; }
 #lobby thead th { border-top: 0; }
+img.avatar { object-fit: cover; }
 #lobby td .avatar { margin-right: 8px; vertical-align: middle; }
 #lobby .chartbox { margin-top: 14px; }
 #lobby .chartbox svg { width: 100%; height: auto; }

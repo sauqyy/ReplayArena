@@ -7,6 +7,8 @@ use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use axum::extract::{ConnectInfo, State};
+use base64::engine::general_purpose::STANDARD as BASE64;
+use base64::Engine as _;
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -70,7 +72,8 @@ impl Store {
         let db = Connection::open(home.join("accounts.db")).map_err(|e| e.to_string())?;
         db.execute_batch(
             "create table if not exists users (id integer primary key, name text unique collate nocase, salt blob, hash blob);
-             create table if not exists tokens (hash text primary key, user_id integer, expires integer);",
+             create table if not exists tokens (hash text primary key, user_id integer, expires integer);
+             create table if not exists profiles (name text primary key collate nocase, display text, picture blob, mime text, rev integer not null default 0);",
         )
         .map_err(|e| e.to_string())?;
         Ok(Store { db: Mutex::new(db), saves, write: Mutex::new(()), fails: Mutex::new(HashMap::new()), guests: Mutex::new(HashMap::new()) })
@@ -103,6 +106,26 @@ impl Store {
                 |r| r.get(0),
             )
             .ok()
+    }
+
+    /// The name to show for an account, and the picture's version if it has one.
+    pub fn profile(&self, name: &str) -> (Option<String>, Option<i64>) {
+        self.db
+            .lock()
+            .unwrap()
+            .query_row("select display, case when picture is null then null else rev end from profiles where name = ?1", [name], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap_or((None, None))
+    }
+
+    pub fn picture(&self, name: &str) -> Result<Response, Fail> {
+        let found: Option<(Vec<u8>, String)> = self
+            .db
+            .lock()
+            .unwrap()
+            .query_row("select picture, mime from profiles where name = ?1 and picture is not null", [name], |r| Ok((r.get(0)?, r.get(1)?)))
+            .optional()?;
+        let (bytes, mime) = found.ok_or_else(|| Fail::new(StatusCode::NOT_FOUND, "no picture"))?;
+        Ok(([(header::CONTENT_TYPE, mime), (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into())], bytes).into_response())
     }
 
     // names are limited to letters, numbers, dot, dash and underscore; the prefix avoids reserved file names
@@ -250,9 +273,73 @@ async fn write_progress(State(s): State<Shared>, headers: HeaderMap, Json(body):
     Ok(Json(json!({})).into_response())
 }
 
+/// The signed-in account (guests have no profile).
+fn member(s: &Shared, headers: &HeaderMap) -> Result<String, Fail> {
+    if s.accounts.guest_of(headers).is_some() {
+        return Err(Fail::new(StatusCode::FORBIDDEN, "Guests have no profile"));
+    }
+    s.accounts.user_of(headers).ok_or_else(|| Fail::new(StatusCode::UNAUTHORIZED, "not signed in"))
+}
+
+fn profile_of(s: &Shared, name: &str) -> Response {
+    let (display, rev) = s.accounts.profile(name);
+    let picture = rev.map(|v| format!("/api/profile/picture?v={v}"));
+    Json(json!({ "display": display, "picture": picture })).into_response()
+}
+
+async fn read_profile(State(s): State<Shared>, headers: HeaderMap) -> Result<Response, Fail> {
+    Ok(profile_of(&s, &member(&s, &headers)?))
+}
+
+async fn read_picture(State(s): State<Shared>, headers: HeaderMap) -> Result<Response, Fail> {
+    s.accounts.picture(&member(&s, &headers)?)
+}
+
+#[derive(Deserialize)]
+struct Profile {
+    display: String,
+    picture: Option<String>, // a data: URL, "" to remove, absent or null to keep
+}
+
+/// Only small PNG, JPEG or WebP pictures, checked by their first bytes.
+fn decode_picture(url: &str) -> Option<(Vec<u8>, &'static str)> {
+    let (kind, data) = url.strip_prefix("data:image/")?.split_once(";base64,")?;
+    let bytes = BASE64.decode(data).ok().filter(|b| b.len() <= 200_000)?;
+    match kind {
+        "png" if bytes.starts_with(b"\x89PNG") => Some((bytes, "image/png")),
+        "jpeg" if bytes.starts_with(&[0xff, 0xd8, 0xff]) => Some((bytes, "image/jpeg")),
+        "webp" if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") => Some((bytes, "image/webp")),
+        _ => None,
+    }
+}
+
+async fn write_profile(State(s): State<Shared>, headers: HeaderMap, Json(body): Json<Profile>) -> Result<Response, Fail> {
+    let name = member(&s, &headers)?;
+    let display = body.display.trim();
+    if !(1..=24).contains(&display.chars().count()) || display.chars().any(char::is_control) {
+        return Err(Fail::new(StatusCode::BAD_REQUEST, "Name: 1 to 24 characters"));
+    }
+    let picture = match body.picture.as_deref() {
+        None => None,
+        Some("") => Some(None),
+        Some(url) => Some(Some(decode_picture(url).ok_or_else(|| Fail::new(StatusCode::BAD_REQUEST, "That picture is too large or not a PNG, JPEG or WebP"))?)),
+    };
+    {
+        let db = s.accounts.db.lock().unwrap();
+        db.execute("insert into profiles (name, display) values (?1, ?2) on conflict(name) do update set display = ?2", (&name, display))?;
+        if let Some(picture) = picture {
+            let (bytes, mime) = picture.map_or((None, None), |(b, m)| (Some(b), Some(m)));
+            db.execute("update profiles set picture = ?2, mime = ?3, rev = ?4 where name = ?1", (&name, bytes, mime, now()))?;
+        }
+    }
+    Ok(profile_of(&s, &name))
+}
+
 pub fn routes() -> Router<Shared> {
     Router::new()
         .route("/api/me", get(me))
+        .route("/api/profile", get(read_profile).post(write_profile))
+        .route("/api/profile/picture", get(read_picture))
         .route("/api/register", post(register))
         .route("/api/login", post(login))
         .route("/api/logout", post(logout))

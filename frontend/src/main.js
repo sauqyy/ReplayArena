@@ -948,6 +948,7 @@ Ctrl+Space or Shift+→: skip to the end of the current ${u}`; };
   });
   document.addEventListener('keydown', (e) => {
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (!$('dashboard').classList.contains('hidden')) return; // the dashboard is open over the chart
     if (e.code === 'Space' && e.ctrlKey) {
       e.preventDefault();
       pause();

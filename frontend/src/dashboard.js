@@ -1,6 +1,7 @@
 // Home screen: performance stats computed from the broker's closed trades, plus the trade journal.
 import { money, cls } from './format.js';
 import { updateButton, wireUpdate } from './update.js';
+import { profileCard, wireProfile } from './profile.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -101,7 +102,10 @@ export function computeStats(broker, tz) {
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const POS = '#089981';
 const NEG = '#f23645';
-let activeView = 'overview';
+// window.__matches: this page was opened on a lobby link, so start in the multiplayer section
+let activeView = window.__matches ? 'matches' : 'overview';
+let drawnView = null; // to animate only when the tab changes, not on every redraw
+let marker = null; // where the highlight in the sidebar was, so it can slide from there
 
 const NAV = [
   ['overview', 'Overview', '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
@@ -110,6 +114,30 @@ const NAV = [
   ['sessions', 'Sessions', '<path d="M3 7h18M3 12h18M3 17h18"/>'],
 ];
 const icon = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+
+const navButton = (id, label, path) => `<button type="button" class="dx-nav${id === activeView ? ' on' : ''}" data-view="${id}" ${id === activeView ? 'aria-current="page"' : ''}>${icon(path)}${label}</button>`;
+
+// Slides the highlight to the open tab and, when the tab changed, brings the new page in.
+function animate(el) {
+  const on = el.querySelector('.dx-nav.on');
+  const bar = el.querySelector('.dx-ind');
+  const to = on.offsetTop;
+  bar.style.height = `${on.offsetHeight}px`;
+  bar.style.transform = `translateY(${marker ?? to}px)`;
+  void bar.offsetHeight; // so the move from the old place is animated
+  bar.classList.add('moving');
+  bar.style.transform = `translateY(${to}px)`;
+  marker = to;
+  if (drawnView !== null && drawnView !== activeView) el.querySelector('.dx-main').classList.add('enter');
+  drawnView = activeView;
+}
+
+// The multiplayer section is the lobby screen, placed beside the sidebar. It keeps running while hidden.
+function showMatches() {
+  document.body.classList.toggle('matches', activeView === 'matches');
+  if (activeView !== 'matches') return;
+  import('./race/lobby.js').then((lobby) => lobby.openLobby(window.__matches?.code || null, true));
+}
 
 function stat(label, value, klass = '', sub = '') {
   return `<div class="dx-stat"><div class="dx-label">${label}</div><div class="dx-val ${klass}">${value}</div>${sub ? `<div class="dx-sub">${sub}</div>` : ''}</div>`;
@@ -424,6 +452,7 @@ export function renderDashboard(el, broker, opts) {
         </div>
       </div>`,
     journal: `<div id="d-journal" class="djournal"></div>`,
+    matches: '', // the lobby screen covers this area (race/lobby.js)
     sessions: `
       <div class="dx-sgrid">
         ${sessions.list
@@ -452,25 +481,34 @@ export function renderDashboard(el, broker, opts) {
 
   el.innerHTML = `
     <div class="dx">
-      <header class="dx-top">
-        <div class="dx-brand">NQ Replay</div>
-        <nav>${NAV.map(([id, label]) => `<button class="dx-nav${id === activeView ? ' on' : ''}" data-view="${id}">${label}</button>`).join('')}</nav>
-        <div class="dx-spacer"></div>
-        <button class="dx-sname" data-view="sessions" title="Manage sessions">${curName}<span>Switch</span></button>
-        <div class="dx-seg" role="group" aria-label="Contract">${[['NQ', '$20 per point'], ['MNQ', '$2 per point']].map(([c, tip]) => `<button type="button" data-contract="${c}" class="${c === contract ? 'on' : ''}" aria-pressed="${c === contract}" ${contractLocked ? 'disabled' : ''} title="${contractLocked ? 'Close your position and cancel orders to switch contract' : `${c}: ${tip}`}">${c}</button>`).join('')}</div>
-        <label class="dx-start">Start from<input id="d-start" type="datetime-local" value="${startValue}" aria-label="Start from (UTC)" />${randomStart ? `<button type="button" id="d-rand" class="dx-dice" title="Pick a random start date" aria-label="Pick a random start date">${DICE}</button>` : ''}</label>
-        ${hasProgress ? '<button id="d-reset" class="danger">New account</button>' : ''}
-        ${planIds.length ? `<span class="dx-plan" title="Session plan is on">Plan: ${planIds.map((id) => esc(marketSessions.find((m) => m.id === id)?.name ?? id)).join(' + ')}${planOne ? ', 1 trade a day' : ''}<button id="d-planoff" aria-label="Turn off session plan">Stop</button></span>` : ''}
-        <button id="d-plan" title="Replay only the sessions you pick">Backtest by session</button>
-        ${window.__account ? `<button type="button" id="d-logout" title="Signed in as ${esc(window.__account.name)}">${esc(window.__account.name)} · Log out</button>` : ''}
-        <button type="button" id="d-race">Race friends</button>
-        <button id="d-go" class="primary">${hasProgress ? 'Continue backtesting' : 'Start backtesting'}</button>
-      </header>
-      <main class="dx-main">
+      <aside class="dx-side" aria-label="Menu">
+        <div class="dx-brand"><img src="/mark.svg" alt="">ReplayArena</div>
+        <div class="dx-navs">
+          <i class="dx-ind" aria-hidden="true"></i>
+          <nav aria-label="Backtest"><h4>Backtest</h4>${NAV.map(([id, label, path]) => navButton(id, label, path)).join('')}</nav>
+          <nav aria-label="Multiplayer"><h4>Multiplayer</h4>${navButton('matches', 'Matches', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .700 3.200 2.500 3.500 5.200"/>')}</nav>
+        </div>
+        <div class="dx-setup">
+          <button class="dx-sname" data-view="sessions" title="Manage sessions"><b>${curName}</b><span>Switch</span></button>
+          <div class="dx-seg" role="group" aria-label="Contract">${[['NQ', '$20 per point'], ['MNQ', '$2 per point']].map(([c, tip]) => `<button type="button" data-contract="${c}" class="${c === contract ? 'on' : ''}" aria-pressed="${c === contract}" ${contractLocked ? 'disabled' : ''} title="${contractLocked ? 'Close your position and cancel orders to switch contract' : `${c}: ${tip}`}">${c}</button>`).join('')}</div>
+          <label class="dx-start">Start from<span><input id="d-start" type="datetime-local" value="${startValue}" aria-label="Start from (UTC)" />${randomStart ? `<button type="button" id="d-rand" class="dx-dice" title="Pick a random start date" aria-label="Pick a random start date">${DICE}</button>` : ''}</span></label>
+          <button id="d-go" class="primary">${hasProgress ? 'Continue backtesting' : 'Start backtesting'}</button>
+          <button id="d-plan" title="Replay only the sessions you pick">Backtest by session</button>
+          ${planIds.length ? `<span class="dx-plan" title="Session plan is on">Plan: ${planIds.map((id) => esc(marketSessions.find((m) => m.id === id)?.name ?? id)).join(' + ')}${planOne ? ', 1 trade a day' : ''}<button id="d-planoff" aria-label="Turn off session plan">Stop</button></span>` : ''}
+          ${hasProgress ? '<button id="d-reset" class="danger">New account</button>' : ''}
+        </div>
+        <div class="dx-foot">
+          ${updateButton()}
+          ${profileCard()}
+        </div>
+      </aside>
+      <div class="dx-body"><main class="dx-main">
         ${views[activeView]}
-      </main>
-      ${updateButton()}
+      </main></div>
     </div>`;
+
+  animate(el);
+  showMatches();
 
   // Hover readout on the equity curve.
   const plot = el.querySelector('.dx-plot');
@@ -496,10 +534,8 @@ export function renderDashboard(el, broker, opts) {
   el.querySelectorAll('[data-contract]').forEach((b) => { b.onclick = () => onContract(b.dataset.contract); });
   const dice = el.querySelector('#d-rand');
   if (dice) dice.onclick = () => { const i = el.querySelector('#d-start'); i.value = randomStart(i.value.slice(11, 16)); };
-  const out = el.querySelector('#d-logout');
-  if (out) out.onclick = () => window.__account.logout();
+  wireProfile(el, () => renderDashboard(el, broker, opts));
   wireUpdate(el);
-  el.querySelector('#d-race').onclick = () => { location.href = '?lobby'; };
   el.querySelector('#d-go').onclick = () => onStart(el.querySelector('#d-start').value);
   el.querySelector('#d-plan').onclick = async () => {
     const r = await planModal({ sessions: marketSessions, startValue: el.querySelector('#d-start').value, buffer: bufferCandles, chosen: planIds, one: planOne, randomStart });

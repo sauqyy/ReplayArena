@@ -2,13 +2,14 @@
 // this copies the account's data into it at sign-in, and sends every change back.
 //
 // Journal screenshots live in IndexedDB and stay on the device they were taken on.
+import { cloudChanged, cloudFlush } from './cloud.js';
 
 const OWNER = 'nqx-owner'; // whose data is in this browser's storage right now
 const FIRST = 'nqx-first'; // the first account used on this browser: it keeps the original screenshot databases
 const DIRTY = 'nqx-dirty'; // keys changed here and not yet saved on the server
 const SKIP = ['nq-replay-pos-', 'nq-replay-tools', 'nq-replay-panel']; // where panels sit: per device
 
-const synced = (k) => k.startsWith('nq-replay') && !SKIP.some((p) => k.startsWith(p));
+export const synced = (k) => k.startsWith('nq-replay') && !SKIP.some((p) => k.startsWith(p));
 const set = Storage.prototype.setItem;
 const del = Storage.prototype.removeItem;
 const get = (k) => localStorage.getItem(k);
@@ -28,6 +29,7 @@ const localKeys = () => Object.keys(localStorage).filter(synced);
 const saveDirty = () => set.call(localStorage, DIRTY, JSON.stringify([...dirty]));
 
 function changed(k) {
+  cloudChanged(k);
   dirty.add(k);
   saveDirty();
   clearTimeout(timer);
@@ -114,6 +116,7 @@ export async function prepare(name) {
 }
 
 export async function logout() {
+  await cloudFlush();
   if (!(await flush()) && !confirm('Some progress is not saved to your account yet (no connection?). Log out anyway?')) return;
   await fetch('/api/logout', { method: 'POST' });
   location.reload();

@@ -41,6 +41,10 @@ impl Default for Settings {
 #[derive(Clone, Serialize)]
 struct Player {
     name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    display: Option<String>, // the account's profile; guests go by their nickname
+    #[serde(skip_serializing_if = "Option::is_none")]
+    picture: Option<String>,
     host: bool,
     ready: bool,
     equity: Option<f64>,
@@ -57,7 +61,7 @@ struct Player {
 
 impl Player {
     fn new(name: &str, host: bool) -> Player {
-        Player { name: name.into(), host, ready: host, equity: None, trades: 0, wins: 0, best: 0.0, worst_drawdown: 0.0, position: 0, out: false, done: false, history: vec![] }
+        Player { name: name.into(), display: None, picture: None, host, ready: host, equity: None, trades: 0, wins: 0, best: 0.0, worst_drawdown: 0.0, position: 0, out: false, done: false, history: vec![] }
     }
 }
 
@@ -128,6 +132,26 @@ fn name_of(s: &Shared, headers: &HeaderMap) -> Result<String, Fail> {
     s.accounts.user_of(headers).ok_or_else(|| Fail::new(StatusCode::UNAUTHORIZED, "not signed in"))
 }
 
+/// A player who has an account, with its profile name and picture.
+fn member(s: &Shared, code: &str, name: &str, host: bool) -> Player {
+    let mut player = Player::new(name, host);
+    let (display, rev) = s.accounts.profile(name);
+    player.display = display;
+    player.picture = rev.map(|v| format!("/api/lobby/{code}/picture/{name}?v={v}"));
+    player
+}
+
+async fn picture(State(s): State<Shared>, headers: HeaderMap, Path((code, of)): Path<(String, String)>) -> Result<Response, Fail> {
+    let shown = with(&s, &headers, &code, |lobby, name| {
+        lobby.player(name)?;
+        Ok(lobby.players.iter().any(|p| p.name == of && p.picture.is_some()))
+    })?;
+    if !shown {
+        return Err(Fail::new(StatusCode::NOT_FOUND, "no picture"));
+    }
+    s.accounts.picture(&of)
+}
+
 /// Runs `work` on the lobby with this code, for the signed-in user.
 fn with<T>(s: &Shared, headers: &HeaderMap, code: &str, work: impl FnOnce(&mut Lobby, &str) -> Result<T, Fail>) -> Result<T, Fail> {
     let name = name_of(s, headers)?;
@@ -154,7 +178,7 @@ async fn create(State(s): State<Shared>, headers: HeaderMap, Json(mut settings):
         return Err(Fail::new(StatusCode::TOO_MANY_REQUESTS, "Too many lobbies are open"));
     }
     let code: String = (0..6).map(|_| ALPHABET[rand::random_range(0..ALPHABET.len())] as char).collect();
-    let lobby = Lobby { code: code.clone(), created: now(), round: 1, settings, start_ts, start_at: None, end_at: None, players: vec![Player::new(&name, true)], chat: vec![] };
+    let lobby = Lobby { code: code.clone(), created: now(), round: 1, settings, start_ts, start_at: None, end_at: None, players: vec![member(&s, &code, &name, true)], chat: vec![] };
     let view = lobby.view(&name);
     lobbies.insert(code, lobby);
     Ok(view)
@@ -176,7 +200,8 @@ async fn join(State(s): State<Shared>, headers: HeaderMap, Path(code): Path<Stri
             if lobby.players.len() >= lobby.settings.max {
                 return Err(Fail::new(StatusCode::CONFLICT, "That lobby is full"));
             }
-            lobby.players.push(Player::new(name, false));
+            let player = if s.accounts.guest_of(&headers).is_some() { Player::new(name, false) } else { member(&s, &lobby.code, name, false) };
+            lobby.players.push(player);
         }
         Ok(lobby.view(name))
     })
@@ -262,7 +287,7 @@ async fn again(State(s): State<Shared>, headers: HeaderMap, Path(code): Path<Str
             lobby.round += 1;
             lobby.start_at = None;
             lobby.end_at = None;
-            lobby.players = lobby.players.iter().map(|p| Player::new(&p.name, p.host)).collect();
+            lobby.players = lobby.players.iter().map(|p| Player { display: p.display.clone(), picture: p.picture.clone(), ..Player::new(&p.name, p.host) }).collect();
         }
         Ok(lobby.view(name))
     })
@@ -345,6 +370,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/lobby", post(create))
         .route("/api/lobby/{code}", get(state))
         .route("/api/lobby/{code}/join", post(join))
+        .route("/api/lobby/{code}/picture/{name}", get(picture))
         .route("/api/lobby/{code}/leave", post(leave))
         .route("/api/lobby/{code}/ready", post(ready))
         .route("/api/lobby/{code}/chat", post(chat))

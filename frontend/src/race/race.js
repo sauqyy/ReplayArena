@@ -2,7 +2,7 @@
 // Each player runs their own replay (play, speed, timeframe, drawings); only the clock and the rules are shared.
 import './race.css';
 import { makeMovable } from '../movable.js';
-import { avatar, call, clock, esc, money, post, signed, standings, tone } from './api.js';
+import { avatar, label, call, clock, esc, money, post, signed, standings, tone } from './api.js';
 
 const $ = (id) => document.getElementById(id);
 const race = () => window.__race;
@@ -146,10 +146,10 @@ export const setupRace = {
       $('rb-room').textContent = money(room);
       $('rb-room').className = room < s.drawdown * 0.35 ? 'neg' : '';
       $('raceboard').querySelector('ol').innerHTML = table.map((p, i) => `<li class="${p.me ? 'me' : ''} ${p.out ? 'out' : ''}">
-        <span>${i + 1}</span>${avatar(p, 'tiny')}<span class="rb-name">${esc(p.name)}<small>${p.out ? 'Out' : p.position ? `${p.position > 0 ? 'Long' : 'Short'} ${Math.abs(p.position)}` : 'Flat'}</small></span>
+        <span>${i + 1}</span>${avatar(p, 'tiny')}<span class="rb-name">${esc(label(p))}<small>${p.out ? 'Out' : p.position ? `${p.position > 0 ? 'Long' : 'Short'} ${Math.abs(p.position)}` : 'Flat'}</small></span>
         <b class="${tone(p.profit)}">${signed(p.profit)}</b></li>`).join('');
       const first = table[0].profit > 0.5 ? table[0] : null;
-      if (first && leader && first.name !== leader) toast(first.me ? 'You take the lead' : `${first.name} takes the lead`);
+      if (first && leader && first.name !== leader) toast(first.me ? 'You take the lead' : `${label(first)} takes the lead`);
       if (first) leader = first.name;
     };
 

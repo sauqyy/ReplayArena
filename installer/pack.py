@@ -1,4 +1,4 @@
-# Appends the packaged app to the setup window, making the single file "dist/NQ Replay Setup.exe".
+# Appends the packaged app to the setup window, making the single file "dist/ReplayArena Setup.exe".
 # Run after building the app (src-tauri) and then the installer.
 import json
 import shutil
@@ -8,10 +8,10 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 release = root / "src-tauri" / "target" / "release"
 version = json.loads((root / "src-tauri" / "tauri.conf.json").read_text())["version"]
-payload = release / "bundle" / "nsis" / f"NQ Replay_{version}_x64-setup.exe"
+payload = release / "bundle" / "nsis" / f"ReplayArena_{version}_x64-setup.exe"
 if payload.stat().st_size < 100e6:
     raise SystemExit("The app was built without price data. Build it with --config src-tauri/tauri.data.conf.json first.")
-out = root / "dist" / "NQ Replay Setup.exe"
+out = root / "dist" / "ReplayArena Setup.exe"
 out.parent.mkdir(exist_ok=True)
 with out.open("wb") as f:
     for part in (release / "nq-replay-setup.exe", payload):

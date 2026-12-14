@@ -27,4 +27,7 @@ export const clock = (sec) => {
 export const standings = (view) => view.players
   .map((p, i) => ({ ...p, color: COLORS[i % COLORS.length], me: p.name === view.me, profit: (p.equity ?? view.settings.account) - view.settings.account }))
   .sort((a, b) => b.profit - a.profit);
-export const avatar = (p, size = '') => `<span class="avatar ${size}" style="--c:${p.color}">${esc(p.name[0].toUpperCase())}</span>`;
+export const label = (p) => p.display || p.name;
+export const avatar = (p, size = '') => (p.picture
+  ? `<img class="avatar ${size}" style="--c:${p.color}" src="${esc(p.picture)}" alt="">`
+  : `<span class="avatar ${size}" style="--c:${p.color}">${esc(label(p)[0].toUpperCase())}</span>`);

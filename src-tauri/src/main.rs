@@ -1,4 +1,4 @@
-// NQ Replay as a desktop app: a Rust server for the price data, accounts, saves and race lobbies,
+// ReplayArena as a desktop app: a Rust server for the price data, accounts, saves and race lobbies,
 // and a window that shows the chart from it.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -63,7 +63,7 @@ fn start(app: tauri::AppHandle) -> Result<(), String> {
     let (url, state) = tauri::async_runtime::block_on(server::start(app.clone(), &data, &home))?;
     app.manage(state);
     WebviewWindowBuilder::new(&app, "main", WebviewUrl::External(url.parse().map_err(|_| "bad address")?))
-        .title("NQ Replay")
+        .title("ReplayArena")
         .inner_size(1400.0, 900.0)
         .min_inner_size(420.0, 600.0)
         .build()
@@ -86,14 +86,14 @@ fn main() {
             // off the main thread, so the folder picker can block
             std::thread::spawn(move || {
                 if let Err(error) = start(handle.clone()) {
-                    handle.dialog().message(error).title("NQ Replay could not start").kind(MessageDialogKind::Error).blocking_show();
+                    handle.dialog().message(error).title("ReplayArena could not start").kind(MessageDialogKind::Error).blocking_show();
                     handle.exit(1);
                 }
             });
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("error while running NQ Replay")
+        .expect("error while running ReplayArena")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 if let Some(state) = app.try_state::<server::Shared>() {

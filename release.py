@@ -14,7 +14,7 @@ tauri = os.environ.get("TAURI_CLI", str(root.parent / "Dynamic Island/node_modul
 key = os.environ.get("NQ_SIGNING_KEY", str(Path.home() / ".tauri" / "nqreplay.key"))
 conf = json.loads((root / "src-tauri" / "tauri.conf.json").read_text())
 version = conf["version"]
-notes = sys.argv[1] if len(sys.argv) > 1 else f"NQ Replay {version}"
+notes = sys.argv[1] if len(sys.argv) > 1 else f"ReplayArena {version}"
 
 
 def run(*command, cwd=root):
@@ -23,12 +23,12 @@ def run(*command, cwd=root):
 
 run("npx.cmd" if os.name == "nt" else "npx", "vite", "build", cwd=root / "frontend")
 run("node", tauri, "build")
-setup = root / "src-tauri" / "target" / "release" / "bundle" / "nsis" / f"NQ Replay_{version}_x64-setup.exe"
+setup = root / "src-tauri" / "target" / "release" / "bundle" / "nsis" / f"ReplayArena_{version}_x64-setup.exe"
 if setup.stat().st_size > 100e6:
     raise SystemExit("This build is far too large: it may contain price data. Not publishing.")
 run("node", tauri, "signer", "sign", "-f", key, "-p", "", str(setup))
 
-name = f"NQ-Replay_{version}_x64-setup.exe"  # GitHub renames files with spaces
+name = f"ReplayArena_{version}_x64-setup.exe"  # GitHub renames files with spaces
 out = root / "dist" / "update"
 out.mkdir(parents=True, exist_ok=True)
 (out / name).write_bytes(setup.read_bytes())
@@ -42,4 +42,4 @@ out.mkdir(parents=True, exist_ok=True)
     }},
 }, indent=2))
 run("gh", "release", "create", f"v{version}", str(out / name), str(out / "latest.json"),
-    "--repo", REPO, "--title", f"NQ Replay {version}", "--notes", notes)
+    "--repo", REPO, "--title", f"ReplayArena {version}", "--notes", notes)

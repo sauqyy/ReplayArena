@@ -18,7 +18,7 @@ function candles() {
   return `<svg class="login-candles" viewBox="0 0 740 400" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${out}</svg>`;
 }
 
-const MARK = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><rect x="4" y="9" width="4" height="10" rx="1"/><rect x="5.4" y="5" width="1.2" height="17" rx=".6"/><rect x="16" y="5" width="4" height="10" rx="1"/><rect x="17.4" y="2" width="1.2" height="17" rx=".6"/><rect x="10" y="8" width="4" height="7" rx="1" opacity=".45"/></svg>';
+const MARK = '<img src="/mark.svg" width="36" alt="">';
 
 function screen(panel) {
   let el = document.getElementById('login');
@@ -29,7 +29,7 @@ function screen(panel) {
   }
   el.innerHTML = `
     <section class="login-art">
-      <div class="login-brand">${MARK}<span>NQ Replay</span></div>
+      <div class="login-brand">${MARK}<span>ReplayArena</span></div>
       <div class="login-hero">
         <h1>Replay the market. <span>Trade it again.</span></h1>
         <p>Bar-by-bar backtesting for NQ and MNQ, from 2020 onward.</p>
