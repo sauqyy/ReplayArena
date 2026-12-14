@@ -1,0 +1,92 @@
+/* ---------- TradingView-style order entry ---------- */
+:root { --ot-buy: #2962ff; --ot-sell: #f23645; --ot-up: #089981; --ot-tp: #089981; --ot-sl: #f7a600; }
+
+/* Sell / Buy box, top left of the chart */
+#tradebox { position: absolute; top: 62px; left: 12px; z-index: 10; display: flex; align-items: stretch; gap: 6px; padding: 5px; border-radius: 16px; background: rgba(16, 19, 25, 0.78); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06); font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif; }
+#tradebox > button { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 88px; height: 46px; padding: 0 12px; border-radius: 12px; cursor: pointer; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.1; transition: filter .12s, transform .12s, box-shadow .12s; }
+#tradebox > button b { font-size: 15px; font-weight: 700; letter-spacing: .2px; }
+#tradebox > button span { font-size: 11.5px; font-weight: 500; opacity: .85; }
+#tradebox #btn-sell { background: linear-gradient(160deg, #ff5a68, #d12a39); box-shadow: 0 4px 14px rgba(242, 54, 69, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+#tradebox #btn-buy { background: linear-gradient(160deg, #5b8cff, #2152e0); box-shadow: 0 4px 14px rgba(41, 98, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+#tradebox > button:hover { filter: brightness(1.12); }
+#tradebox > button:active { transform: scale(0.97); }
+#tradebox > button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.qtybox { display: flex; align-items: center; gap: 2px; padding: 0 3px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
+#tradebox .qstep { all: unset; box-sizing: border-box; width: 22px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: #9aa0ad; font-size: 16px; cursor: pointer; }
+#tradebox .qstep:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+#tradebox .qstep:focus-visible { outline: 2px solid #5b8cff; }
+#tradebox #qty { all: unset; box-sizing: border-box; width: 30px; height: 40px; text-align: center; color: #fff; font: 700 15px -apple-system, "Trebuchet MS", sans-serif; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+#tradebox #qty:focus-visible { color: #8fb0ff; }
+#tradebox #qty::-webkit-inner-spin-button, #tradebox #qty::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; display: none; }
+
+/* order tags drawn over the chart */
+.ot-layer { position: absolute; left: 0; right: 0; top: 0; bottom: 28px; z-index: 6; pointer-events: none; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif; }
+.ot-row { position: absolute; left: 0; right: 0; top: 0; height: 0; }
+.ot-ln { display: none; position: absolute; left: 0; right: var(--axis, 70px); top: 0; border-top: 1px dashed #787b86; }
+.ot-row.draft .ot-ln { display: block; }
+.ot-tag { position: absolute; right: calc(var(--axis, 70px) + 8px); top: -11px; height: 22px; display: flex; align-items: stretch; pointer-events: auto; background: #1e222d; border: 1px solid #434651; border-radius: 3px; font-size: 11px; font-weight: 600; color: #d1d4dc; white-space: nowrap; user-select: none; }
+.ot-row.draggable .ot-tag { cursor: ns-resize; }
+.ot-row.draft .ot-tag { border-style: dashed; }
+.ot-tag .op { display: flex; align-items: center; padding: 0 7px; text-transform: capitalize; font-variant-numeric: tabular-nums; }
+.ot-tag .op + .op { border-left: 1px solid #434651; }
+.ot-tag .op.buy { background: var(--ot-buy); color: #fff; }
+.ot-tag .op.sell { background: var(--ot-sell); color: #fff; }
+.ot-tag .op.up { color: #26e5b4; }
+.ot-tag .op.dn { color: #ff6b78; }
+.ot-tag .op.tp { color: var(--ot-tp); }
+.ot-tag .op.sl { color: var(--ot-sl); }
+.ot-tag .op.type { color: #b2b5be; font-weight: 500; }
+.ot-tag .ox, .ot-tag .oa { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0 7px; cursor: pointer; color: #b2b5be; border-left: 1px solid #434651; }
+.ot-tag .oa { font-size: 10px; letter-spacing: .3px; }
+.ot-tag .ox { font-size: 14px; width: 20px; padding: 0; }
+.ot-tag .ox:hover, .ot-tag .oa:hover { background: #2a2e39; color: #fff; }
+
+/* order ticket */
+.ot-ticket { position: absolute; top: 112px; left: 12px; z-index: 12; width: 260px; padding: 12px; background: #131722; color: #d1d4dc; border: 1px solid #2a2e39; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.55); font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif; }
+:where(.ot-ticket) input, :where(.ot-ticket) button { all: unset; box-sizing: border-box; }
+.ot-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-weight: 600; font-size: 14px; color: #fff; }
+.ot-ticket button { cursor: pointer; }
+.ot-close { display: block; width: 24px; height: 24px; text-align: center; line-height: 22px; font-size: 18px; border-radius: 4px; color: #9598a1; }
+.ot-close:hover { background: #2a2e39; color: #fff; }
+.ot-sides { display: flex; margin-bottom: 8px; border: 1px solid #2a2e39; border-radius: 6px; overflow: hidden; }
+.ot-side { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 6px 4px; font-variant-numeric: tabular-nums; color: #9598a1; background: #1e222d; }
+.ot-side span { font-size: 11px; }
+.ot-side b { font-size: 14px; }
+.ot-side.sell.on { background: var(--ot-sell); color: #fff; }
+.ot-side.buy.on { background: var(--ot-buy); color: #fff; }
+.ot-types { display: flex; margin-bottom: 10px; border-bottom: 1px solid #2a2e39; }
+.ot-type { display: block; flex: 1; text-align: center; padding: 7px 0; color: #9598a1; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.ot-type:hover { color: #fff; }
+.ot-type.on { color: #fff; border-bottom-color: #fff; font-weight: 600; }
+.ot-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 12px; color: #9598a1; }
+.ot-ticket .ot-in { display: block; width: 100%; height: 32px; padding: 0 8px; background: #1e222d; border: 1px solid #434651; border-radius: 6px; color: #fff; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ot-in:focus { border-color: var(--ot-buy); outline: 1px solid var(--ot-buy); }
+.ot-in:disabled { opacity: .4; }
+.ot-in::-webkit-inner-spin-button { opacity: .4; }
+.ot-sec { margin: 4px 0 6px; font-size: 12px; color: #9598a1; text-transform: uppercase; letter-spacing: .4px; }
+.ot-sec small { text-transform: none; letter-spacing: 0; opacity: .7; }
+.ot-exit { margin-bottom: 8px; }
+.ot-exhead { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; cursor: pointer; }
+.ot-chk { display: block; -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border: 1px solid #5d606b; border-radius: 3px; background: #1e222d; cursor: pointer; position: relative; flex: none; }
+.ot-chk:checked { background: var(--ot-buy); border-color: var(--ot-buy); }
+.ot-chk:checked::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ot-pair { display: grid; grid-template-columns: 1fr 78px; gap: 6px; }
+.ot-rr { min-height: 16px; margin: 2px 0 8px; font-size: 12px; color: #9598a1; }
+.ot-submit { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; padding: 9px 0; border-radius: 6px; color: #fff; font-variant-numeric: tabular-nums; }
+.ot-submit b { font-size: 14px; }
+.ot-submit span { font-size: 11px; opacity: .9; }
+.ot-submit.buy { background: var(--ot-buy); }
+.ot-submit.buy:hover { background: #3f78ff; }
+.ot-submit.sell { background: var(--ot-sell); }
+.ot-submit.sell:hover { background: #ff4757; }
+
+/* Session plan chip, under the replay bar */
+#planchip { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 9; max-width: 80%; padding: 6px 14px; border-radius: 14px; font: 500 12px/1.3 -apple-system, "Trebuchet MS", sans-serif; color: #cfd6e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(16, 19, 25, 0.82); border: 1px solid rgba(91, 140, 255, 0.45); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); backdrop-filter: blur(10px); pointer-events: none; }
+#planchip.wait { border-color: rgba(247, 166, 0, 0.7); color: #ffd48a; }
+
+/* dragging a tag: its line follows. touch-action stops the phone from scrolling instead. */
+.ot-row.draggable .ot-tag { touch-action: none; }
+.ot-row.dragging .ot-ln { display: block; border-top-color: #8a90a2; }
+.ot-row.dragging.sl .ot-ln { border-top-color: #ef5350; }
+.ot-row.dragging.tp .ot-ln { border-top-color: #26a69a; }
+@media (max-width: 900px) { .ot-row.draggable .ot-tag { height: 28px; top: -14px; } }

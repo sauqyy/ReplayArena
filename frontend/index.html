@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NQ Replay</title>
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar">
+        <span class="logo">NQ REPLAY</span>
+        <button id="btn-dash" title="Back to the dashboard">☰ Dashboard</button>
+        <select id="contract" title="Contract"><option>NQ</option><option>MNQ</option></select>
+        <div id="tfs"></div>
+        <div class="menu">
+          <button id="btn-ind">Indicators ▾</button>
+          <div id="ind-menu" class="dropdown hidden"></div>
+        </div>
+        <button id="topbar-more" type="button" aria-expanded="false" aria-controls="tfs" title="Timeframe, session jump and go to date"><span id="more-tf">5m</span><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
+        <select id="tz" title="Time zone">
+          <option value="UTC">UTC</option>
+          <option value="America/New_York">New York</option>
+          <option value="America/Chicago">Chicago</option>
+          <option value="Europe/London">London</option>
+        </select>
+        <span class="spacer"></span>
+        <div class="sessjump" title="Jump to a trading session open">
+          <button id="sess-prev" title="Previous open of this session">◀</button>
+          <select id="sess"></select>
+          <button id="sess-next" title="Next open of this session">▶</button>
+          <button id="sess-edit" title="Edit session times">⚙</button>
+        </div>
+        <label class="goto">Go to <input id="goto" type="datetime-local" /></label>
+        <button id="btn-goto">Go</button>
+        <button id="btn-reset" class="danger" title="Reset account, trades and replay position">Reset</button>
+      </header>
+
+      <aside id="tools"></aside>
+
+      <main id="chartwrap">
+        <div id="chart"></div>
+        <div id="switching"><div class="sw-bar"></div><span id="switching-label"></span></div>
+        <div id="tradebox">
+          <button id="btn-sell" title="Sell at market"></button>
+          <div class="qtybox">
+            <button type="button" id="qty-dn" class="qstep" title="Fewer contracts" aria-label="Fewer contracts">&minus;</button>
+            <input id="qty" type="number" min="1" step="1" value="1" title="Contracts" aria-label="Contracts" />
+            <button type="button" id="qty-up" class="qstep" title="More contracts" aria-label="More contracts">+</button>
+          </div>
+          <button id="btn-buy" title="Buy at market"></button>
+        </div>
+        <button id="tools-toggle" type="button" aria-label="Hide drawing tools" aria-expanded="true" title="Hide drawing tools"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 2.5L4 6l3.5 3.5"/></svg></button>
+        <div id="planchip" class="hidden"></div>
+        <div id="replaybar">
+          <button id="btn-play" title="Play / pause (Space)"></button>
+          <button id="btn-step" title="Step one base bar (→)&#10;Ctrl+Space: skip to the end of the current unit chosen in the speed dropdown (1s / 5s / 1m …)"><svg viewBox="0 0 18 18" width="18" height="18" fill="currentColor"><path d="M3.5 3.2v11.6L12 9z"/><rect x="12.8" y="3.2" width="2.2" height="11.6" rx=".6"/></svg></button>
+          <button id="btn-candle" title="Finish current candle (Shift+→ or Ctrl+Space)"><svg viewBox="0 0 18 18" width="18" height="18" fill="currentColor"><path d="M2 3.5v11l6.5-5.5z"/><path d="M9 3.5v11l6.5-5.5z"/></svg></button>
+          <select id="speed" title="Replay speed: market time per real second"></select>
+          <input id="mult" type="range" min="0.25" max="10" step="0.25" value="1" style="width:70px;vertical-align:middle" title="Speed multiplier" /><span id="mult-l" class="muted" style="display:inline-block;width:5ch;text-align:right;font-variant-numeric:tabular-nums">1×</span>
+          <span id="clock">--</span>
+        </div>
+        <div id="banner" class="hidden"></div>
+        <div id="toast" class="hidden"></div>
+        <div id="chartbar"></div>
+      </main>
+
+      <aside id="side">
+        <div class="tabs">
+          <button class="tab active" data-tab="pos">Positions</button>
+          <button class="tab" data-tab="rules">Rules <span id="rules-chip"></span></button>
+        </div>
+        <section id="tab-pos"></section>
+        <section id="tab-rules" class="hidden">
+          <label class="check"><input type="checkbox" id="r-enabled" /> Enforce prop-firm rules</label>
+          <div class="muted small">Set these to your Alpha Futures plan. 0 turns a limit off.</div>
+          <div class="form">
+            <label>Account size ($)<input id="r-size" type="number" step="1000" /></label>
+            <label>Profit target ($)<input id="r-target" type="number" step="100" /></label>
+            <label>Trailing drawdown ($)<input id="r-dd" type="number" step="100" /></label>
+            <label>Daily loss limit ($)<input id="r-daily" type="number" step="100" /></label>
+            <label>Drawdown trails
+              <select id="r-trail"><option value="intraday">Peak equity (intraday)</option><option value="eod">End-of-day balance</option></select>
+            </label>
+            <label class="check"><input type="checkbox" id="r-lock" /> Stop trailing at starting balance</label>
+          </div>
+          <button id="r-apply">Apply</button>
+          <div id="rules-gauges"></div>
+        </section>
+      </aside>
+
+      <footer id="bottom">
+        <button id="btn-panel" title="Show / hide positions and rules">Positions ▴</button>
+        <button id="btn-flat">Flatten</button>
+        <span class="muted small">Right-click the chart or press Shift+T to place limit / stop orders</span>
+        <span class="spacer"></span>
+        <span class="acct">Balance: <b id="a-bal">-</b></span>
+        <span class="acct">Realized: <b id="a-real">-</b></span>
+        <span class="acct">Unrealized: <b id="a-unreal">-</b></span>
+      </footer>
+    </div>
+    <div id="dashboard"></div>
+    <script type="module" src="/src/boot.js"></script>
+  </body>
+</html>

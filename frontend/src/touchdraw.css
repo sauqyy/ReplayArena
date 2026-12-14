@@ -1,0 +1,17 @@
+/* crosshair placement layer (touch) */
+.td-layer { position: absolute; z-index: 9; touch-action: none; user-select: none; -webkit-user-select: none; }
+.td-cross { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 13; pointer-events: none; }
+.td-cross i { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border: 2px solid #5b8cff; border-radius: 50%; box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.25); }
+.td-cross i::after { content: ''; position: absolute; left: 10px; top: 10px; width: 4px; height: 4px; border-radius: 50%; background: #fff; }
+.td-bar { position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 14; display: flex; gap: 8px; padding: 6px; border-radius: 16px; background: rgba(16, 19, 25, 0.92); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); white-space: nowrap; }
+.td-bar button { height: 40px; padding: 0 18px; border: 0; border-radius: 12px; font: 600 14px -apple-system, "Trebuchet MS", sans-serif; color: #d1d4dc; background: rgba(255, 255, 255, 0.08); cursor: pointer; }
+.td-bar .td-set { background: linear-gradient(160deg, #5b8cff, #2962ff); color: #fff; min-width: 130px; }
+
+/* selected shape's toolbar on phones: clear of the Sell / Buy box, scrollable, delete first */
+@media (max-width: 900px) {
+  .tvfloat.tvsel { top: auto; bottom: 88px; height: 44px; max-width: calc(100% - 8px); overflow-x: auto; scrollbar-width: none; }
+  .tvfloat.tvsel::-webkit-scrollbar { display: none; }
+  .tvfloat.tvsel .fb { flex: none; min-width: 36px; height: 36px; }
+  .tvfloat.tvsel .grip { order: -2; }
+  .tvfloat.tvsel .fb[title="Remove"] { order: -1; color: #ff6b78; }
+}

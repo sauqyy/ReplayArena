@@ -1,0 +1,100 @@
+/* the app's markup is in the page already; keep it out of sight until you are signed in */
+body.signing-in #app { visibility: hidden; }
+
+/* Geist (SIL Open Font License, see fonts/LICENSE-geist.txt) */
+@font-face { font-family: 'Geist Login'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./fonts/geist.woff2') format('woff2'); }
+
+#login {
+  --ink: #ecebe6; --mute: #85878f; --edge: rgba(255, 255, 255, 0.1); --accent: #5b86ff;
+  position: fixed; inset: 0; z-index: 1000; overflow: auto;
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(400px, 1fr);
+  background: #060608; color: var(--ink); font: 14px/1.5 'Geist Login', system-ui, sans-serif;
+}
+#login * { box-sizing: border-box; }
+
+/* left: brand, headline, candles */
+.login-art {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 44px 56px;
+  border-right: 1px solid var(--edge);
+  background:
+    radial-gradient(90% 70% at 85% 100%, rgba(41, 98, 255, 0.2), transparent 70%),
+    linear-gradient(160deg, #0d0f16, #060608 65%);
+}
+.login-art::before {
+  content: ''; position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: linear-gradient(transparent, #000); mask-image: linear-gradient(transparent, #000);
+}
+.login-brand { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: 0.04em; }
+.login-hero { position: relative; z-index: 1; margin-top: clamp(32px, 9vh, 112px); }
+#login .login-hero h1 { margin: 0; font: 600 clamp(36px, 4.4vw, 60px)/1.08 'Geist Login', system-ui, sans-serif; letter-spacing: -0.035em; }
+.login-hero h1 span { display: block; }
+.login-hero p { margin: 18px 0 0; max-width: 34ch; color: var(--mute); font-size: 15px; }
+.login-candles { position: absolute; left: 0; bottom: 0; width: 100%; height: 46%; }
+.login-candles g { opacity: 0; animation: login-rise 0.5s ease-out forwards; animation-delay: calc(var(--i) * 22ms); }
+.login-candles path { stroke-width: 1.2; }
+.login-candles .up { fill: #2bb39a; stroke: #2bb39a; }
+.login-candles .down { fill: #b04954; stroke: #b04954; }
+@keyframes login-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 0.75; transform: none; } }
+
+/* right: the form */
+.login-side { display: flex; padding: 32px; }
+.login-form { margin: auto; width: 100%; max-width: 352px; display: flex; flex-direction: column; gap: 16px; }
+.login-form header { margin: 10px 0 2px; }
+#login .login-form h2 { margin: 0; font: 600 28px/1.2 'Geist Login', system-ui, sans-serif; letter-spacing: -0.025em; }
+#login .login-sub { margin: 6px 0 0; color: var(--mute); }
+
+.login-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border: 1px solid var(--edge); border-radius: 999px; }
+.login-tabs::before {
+  content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px);
+  border-radius: 999px; background: rgba(255, 255, 255, 0.09); transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.login-tabs.up::before { transform: translateX(100%); }
+#login .login-tabs button { position: relative; border: 0; background: none; box-shadow: none; padding: 8px 0; border-radius: 999px; cursor: pointer; font: 500 13px 'Geist Login', system-ui, sans-serif; color: var(--mute); }
+#login .login-tabs button[aria-pressed='true'] { color: var(--ink); }
+
+.login-form label { display: flex; flex-direction: column; gap: 7px; font-size: 12px; font-weight: 500; color: var(--mute); }
+.login-form label[hidden] { display: none; }
+/* 16px stops phones zooming the page when a field is tapped */
+#login .login-form input {
+  width: 100%; height: 48px; padding: 0 14px; outline: none;
+  font: 16px 'Geist Login', system-ui, sans-serif; color: var(--ink);
+  background: rgba(255, 255, 255, 0.035); border: 1px solid var(--edge); border-radius: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+#login .login-form input::placeholder { color: #55575f; }
+#login .login-form input:hover { border-color: rgba(255, 255, 255, 0.18); }
+#login .login-form input:focus { border-color: var(--accent); background: rgba(91, 134, 255, 0.06); box-shadow: 0 0 0 4px rgba(91, 134, 255, 0.16); }
+#login .login-form input:-webkit-autofill { -webkit-text-fill-color: var(--ink); transition: background-color 9999s; }
+.login-pass { position: relative; display: block; }
+#login .login-form .login-pass input { padding-right: 64px; }
+#login .login-eye { position: absolute; right: 6px; top: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--mute); cursor: pointer; font: 500 12px 'Geist Login', system-ui, sans-serif; }
+#login .login-eye:hover { color: var(--ink); }
+
+.login-error { min-height: 20px; margin: -6px 0; font-size: 13px; color: #ff7a85; }
+#login .login-go {
+  height: 50px; border: 0; border-radius: 12px; cursor: pointer;
+  font: 600 15px 'Geist Login', system-ui, sans-serif; color: #0a0a0d; background: var(--ink);
+  transition: transform 0.15s, box-shadow 0.25s, opacity 0.2s;
+}
+#login .login-go:hover { background: #fff; box-shadow: 0 10px 34px rgba(236, 235, 230, 0.16); transform: translateY(-1px); }
+#login .login-go:active { transform: none; }
+#login .login-go:disabled { opacity: 0.55; cursor: wait; }
+#login button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* phones: the art becomes a header above the form */
+@media (max-width: 859px) {
+  #login { display: flex; flex-direction: column; }
+  .login-art { flex: none; padding: 22px 24px 26px; border-right: 0; border-bottom: 1px solid var(--edge); }
+  .login-hero { margin-top: 26px; }
+  #login .login-hero h1 { font-size: 30px; }
+  .login-hero p { display: none; }
+  .login-candles { left: auto; right: 0; width: 70%; height: 100%; opacity: 0.28; }
+  .login-side { flex: 1 0 auto; padding: 24px 24px 28px; }
+  .login-form { margin: 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-candles g { animation: none; opacity: 0.75; }
+  .login-tabs::before, #login .login-go { transition: none; }
+}

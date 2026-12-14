@@ -1,0 +1,30 @@
+/* ---------- journal cards + chart review ---------- */
+.jcard { margin: 0 0 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.03); }
+.jcard.open { border-color: rgba(41, 98, 255, 0.55); }
+.jtop { display: flex; align-items: center; gap: 6px; }
+.jtop .jpnl { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.jtag { font-size: 10px; padding: 1px 6px; border-radius: 8px; background: rgba(41, 98, 255, 0.25); color: #8fb0ff; }
+.jsub { margin: 3px 0 8px; font-size: 11px; }
+.jshot { display: block; width: 100%; border-radius: 6px; border: 1px solid var(--line); cursor: zoom-in; background: #0d0d0d; min-height: 40px; }
+.jshot.none { cursor: default; min-height: 0; display: none; }
+.jbtns { display: flex; gap: 6px; margin: 8px 0 6px; }
+.jbtns button { padding: 4px 10px; font-size: 12px; }
+.jcard input.note { width: 100%; text-align: left; padding: 4px 6px; font-size: 12px; }
+
+.jmodal { position: fixed; inset: 0; z-index: 250; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); }
+.jbig { max-width: 94vw; max-height: 92vh; border-radius: 8px; cursor: zoom-out; }
+.jpanel { display: flex; flex-direction: column; width: min(1200px, 94vw); height: min(720px, 88vh); background: #0d0d0d; border: 1px solid #2e2e2e; border-radius: 10px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7); overflow: hidden; }
+.jhead { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #2e2e2e; color: #e8e8e8; }
+.jhead .muted { margin-left: auto; }
+.jclose { all: unset; width: 28px; height: 28px; text-align: center; line-height: 26px; font-size: 20px; cursor: pointer; border-radius: 4px; color: #9a9a9a; }
+.jclose:hover { background: #2a2a2a; color: #fff; }
+.jchart { flex: 1; min-height: 0; }
+.jbar { display: flex; align-items: center; gap: 4px; padding: 6px 12px; border-bottom: 1px solid #2e2e2e; flex-wrap: wrap; }
+.jbar .jsp { flex: 1; }
+.jb { all: unset; box-sizing: border-box; padding: 3px 9px; border-radius: 4px; font: 12px/1.4 -apple-system, "Trebuchet MS", sans-serif; color: #b2b5be; cursor: pointer; }
+.jb:hover { background: #2a2a2a; color: #fff; }
+.jb.on { background: #1c2a52; color: #6c93ff; }
+.djournal { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.djournal .jcard { margin: 0; }
+.jbar .jb.dr { color: #d1d4dc; }
+.jcolor { width: 26px; height: 22px; padding: 0; border: 1px solid #434651; border-radius: 4px; background: none; cursor: pointer; }

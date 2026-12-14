@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "resources": {
+      "../data/nq_1m_*.parquet": "data/",
+      "../data/nq_1s_*.parquet": "data/"
+    }
+  }
+}

@@ -1,0 +1,175 @@
+/* ---------- TradingView-style drawing toolbar ---------- */
+:root { --tv-bg: #131313; --tv-hover: #2a2a2a; --tv-text: #b8b8b8; --tv-bright: #f0f0f0; --tv-line: #2e2e2e; --tv-blue: #2962ff; }
+#tools { background: #0d0d0d; border-right: 1px solid #2a2a2a; align-items: stretch; padding: 4px 0; gap: 0; overflow-x: hidden; scrollbar-width: none; --icon-bg: #0d0d0d; }
+.tvbtn { position: relative; width: 52px; height: 38px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--tv-text); cursor: pointer; user-select: none; }
+.tvbtn .gi { display: flex; width: 32px; height: 32px; border-radius: 6px; align-items: center; justify-content: center; }
+.tvbtn .gi svg { display: block; width: 28px; height: 28px; }
+.tvbtn:hover { color: var(--tv-bright); }
+.tvbtn:hover .gi { background: var(--tv-hover); }
+.tvbtn.on { color: var(--tv-blue); }
+.tvbtn.on .gi { background: #1c2a52; }
+.tvbtn[data-group="cursor"].on { color: var(--tv-bright); }
+.tvbtn[data-group="cursor"].on .gi { background: var(--tv-hover); }
+.tvbtn .chev { position: absolute; right: 0; top: 4px; bottom: 4px; width: 13px; display: none; align-items: center; justify-content: center; color: var(--tv-text); border-radius: 3px; }
+.tvbtn:hover .chev { display: flex; }
+.tvbtn .chev:hover { background: var(--tv-hover); color: #fff; }
+.tvsepbar { height: 1px; margin: 6px 10px; background: var(--tv-line); flex: none; }
+
+.tvpop { position: fixed; z-index: 100; color: var(--tv-text); font: 13px/1.2 -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif; }
+.tvmenu { min-width: 220px; padding: 6px 0; background: var(--tv-bg); border: 1px solid var(--tv-line); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.55); }
+.tvflyout .tvmenu { min-width: 250px; max-height: calc(100vh - 20px); overflow-y: auto; scrollbar-width: thin; }
+.tvflyout .tvmenu.small { min-width: 170px; }
+.tvsec { padding: 8px 14px 4px; font-size: 11px; letter-spacing: .4px; color: #787b86; }
+.tvsep { height: 1px; margin: 6px 0; background: var(--tv-line); }
+.tvrow { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px; cursor: pointer; color: var(--tv-bright); }
+.tvrow:hover { background: var(--tv-hover); }
+.tvrow.sel { background: #1c2a52; }
+.tvrow .ic { display: flex; width: 28px; height: 28px; color: var(--tv-text); flex: none; }
+.tvrow .ic svg { width: 28px; height: 28px; }
+.tvrow .lb { flex: 1; white-space: nowrap; }
+.tvrow .sc { color: #787b86; font-size: 12px; margin-left: 14px; }
+.tvrow .star { all: unset; display: flex; width: 24px; height: 24px; align-items: center; justify-content: center; color: #6d6d6d; cursor: pointer; border-radius: 4px; }
+.tvrow .star svg { width: 22px; height: 22px; }
+.tvrow .star:hover { color: #fff; background: #3a3a3a; }
+.tvrow .star.on { color: #fff; }
+.dl.line, .tvrow .dl { display: inline-block; width: 40px; border-top: 2px solid var(--tv-text); }
+.tvrow .dl.dashed { border-top-style: dashed; }
+.tvrow .dl.dotted { border-top-style: dotted; }
+.wl { display: inline-flex; width: 18px; align-items: center; }
+.wl i { display: block; width: 100%; background: currentColor; }
+.wl.big { width: 40px; }
+
+.tvemoji { width: 330px; height: 420px; display: flex; flex-direction: column; background: var(--tv-bg); border: 1px solid var(--tv-line); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.55); }
+.tvemoji .etabs { display: flex; justify-content: space-around; padding: 6px 4px 0; border-bottom: 1px solid var(--tv-line); }
+.tvemoji .etabs button, .tvemoji .egrid button { all: unset; cursor: pointer; border-radius: 4px; text-align: center; }
+.tvemoji .etabs button { width: 40px; height: 34px; line-height: 34px; font-size: 18px; border-bottom: 2px solid transparent; filter: grayscale(.6); }
+.tvemoji .etabs button.on { border-bottom-color: var(--tv-blue); filter: none; }
+.tvemoji .ebody { flex: 1; overflow-y: auto; padding: 4px 10px; scrollbar-width: thin; }
+.tvemoji .esec { margin: 12px 0 6px; font-size: 11px; color: #787b86; letter-spacing: .4px; }
+.tvemoji .eempty { color: #555; font-size: 12px; }
+.tvemoji .egrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.tvemoji .egrid button { height: 34px; line-height: 34px; font-size: 20px; }
+.tvemoji .egrid button:hover { background: var(--tv-hover); }
+.tvemoji .efoot { border-top: 1px solid var(--tv-line); padding: 10px; text-align: center; }
+.tvemoji .efoot span { color: var(--tv-blue); border-bottom: 2px solid var(--tv-blue); padding-bottom: 8px; font-weight: 600; }
+
+.tvcapture { position: absolute; z-index: 9; cursor: crosshair; }
+.tvcapture canvas { position: absolute; inset: 0; pointer-events: none; }
+
+.tvfloat { position: absolute; z-index: 12; display: flex; align-items: center; gap: 1px; height: 38px; padding: 0 4px; background: var(--tv-bg); border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,.4); color: var(--tv-text); }
+.tvfav { left: 50%; bottom: 42px; transform: translateX(-50%); }
+.tvsel { left: 50%; top: 66px; transform: translateX(-50%); }
+.tvfloat .grip { display: flex; width: 20px; height: 28px; cursor: grab; color: #6d6d6d; align-items: center; justify-content: center; }
+.tvfloat .grip svg { width: 22px; height: 22px; }
+.tvfloat .fb { all: unset; position: relative; box-sizing: border-box; min-width: 30px; height: 30px; padding: 0 3px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 4px; cursor: pointer; color: var(--tv-text); }
+.tvfloat .fb svg { width: 24px; height: 24px; }
+.tvfloat .fb:hover { background: var(--tv-hover); color: #fff; }
+.tvfloat .fb.on { color: var(--tv-blue); }
+.tvfloat .fb.wide { min-width: 50px; font-size: 13px; }
+.tvfloat .fb .ul { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 3px; border-radius: 1px; }
+.tvfloat .fb .tbig { font: 600 18px/1 "Trebuchet MS", sans-serif; }
+.tvfloat .fb .wl { width: 16px; }
+.tvfloat .fb .dl { display: inline-block; width: 24px; border-top: 2px solid currentColor; }
+.tvfloat .fb .dl.dashed { border-top-style: dashed; }
+.tvfloat .fb .dl.dotted { border-top-style: dotted; }
+
+.tvcolor { width: 244px; padding: 12px; background: var(--tv-bg); border: 1px solid var(--tv-line); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.55); }
+.tvcolor .swrow { display: flex; gap: 4px; margin-bottom: 4px; }
+.tvcolor .sw { all: unset; box-sizing: border-box; width: 20px; height: 20px; border-radius: 3px; cursor: pointer; }
+.tvcolor .sw:hover { outline: 1px solid #fff; outline-offset: 1px; }
+.tvcolor .sw.on { outline: 2px solid var(--tv-blue); outline-offset: 1px; }
+.tvcolor .swcustom { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--tv-line); }
+.tvcolor .plus { all: unset; display: block; width: 24px; height: 24px; text-align: center; line-height: 22px; border: 1px solid #555; border-radius: 4px; cursor: pointer; color: #ddd; font-size: 16px; }
+.tvcolor .plus:hover { background: var(--tv-hover); }
+.tvcolor .hid { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
+.tvcolor .oprow { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--tv-line); font-size: 12px; }
+.tvcolor .oprow input { flex: 1; accent-color: var(--tv-blue); padding: 0; background: none; border: 0; }
+
+.tvmodal { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.45); }
+.tvdialog { width: 383px; max-width: calc(100vw - 20px); background: #1b1b1b; color: #e8e8e8; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.7); font: 14px/1.3 -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif; }
+.dhead { display: flex; align-items: center; gap: 8px; padding: 18px 20px 12px; font-size: 18px; font-weight: 600; }
+.dhead .pen, .dhead .x { all: unset; display: flex; cursor: pointer; color: #9a9a9a; padding: 3px; border-radius: 4px; }
+.dhead .pen:hover, .dhead .x:hover { color: #fff; background: #333; }
+.dhead .x { margin-left: auto; }
+.dhead .x svg { width: 22px; height: 22px; }
+.dtabs { display: flex; gap: 22px; margin: 0 20px; border-bottom: 3px solid #2e2e2e; }
+.dtab { all: unset; cursor: pointer; padding: 6px 0 8px; margin-bottom: -3px; color: #9a9a9a; border-bottom: 3px solid transparent; font-weight: 500; }
+.dtab:hover { color: #fff; }
+.dtab.on { color: #fff; border-bottom-color: #fff; }
+.dbody { padding: 12px 20px 6px; min-height: 150px; max-height: 60vh; overflow-y: auto; }
+.drow { display: flex; align-items: center; min-height: 46px; gap: 12px; }
+.drow > .dl { width: 118px; flex: none; }
+.drow .dc { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.drow.al { margin-top: 14px; }
+.dfmt { display: flex; gap: 8px; margin: 4px 0 12px; }
+.tvswatch { all: unset; box-sizing: border-box; flex: none; width: 36px; height: 30px; border: 1px solid #4a4a4a; border-radius: 6px; cursor: pointer; background: linear-gradient(var(--c), var(--c)), repeating-conic-gradient(#555 0 25%, #333 0 50%) 0 0 / 8px 8px; }
+.tvswatch:hover { border-color: #888; }
+.tvsel, .tvin { box-sizing: border-box; height: 32px; background: #1b1b1b; color: #e8e8e8; border: 1px solid #4a4a4a; border-radius: 6px; padding: 0 8px; font: inherit; }
+.tvsel:focus, .tvin:focus, .tvta:focus { outline: 2px solid var(--tv-blue); border-color: transparent; }
+.tvin { width: 100px; }
+.tvin.wide { width: 170px; }
+.mini { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #9a9a9a; }
+.tvchk { width: 18px; height: 18px; accent-color: var(--tv-blue); }
+.tvtog { all: unset; width: 32px; height: 32px; box-sizing: border-box; border: 1px solid #4a4a4a; border-radius: 6px; text-align: center; line-height: 30px; cursor: pointer; }
+.tvtog:hover { background: #2a2a2a; }
+.tvtog.on { background: #1c2a52; border-color: var(--tv-blue); }
+.tvta { box-sizing: border-box; width: 100%; height: 100px; resize: none; padding: 8px; background: #1b1b1b; color: #e8e8e8; border: 2px solid var(--tv-blue); border-radius: 8px; font: inherit; }
+.dfoot { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 14px 20px; border-top: 1px solid #2e2e2e; }
+.dfoot .sp { flex: 1; }
+.tvbtn2 { all: unset; box-sizing: border-box; height: 34px; padding: 0 16px; border: 1px solid #5a5a5a; border-radius: 8px; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+.tvbtn2:hover { background: #2a2a2a; }
+.tvbtn2.ghost { border-color: #3a3a3a; }
+.tvbtn2.primary { background: #f0f0f0; color: #111; border-color: #f0f0f0; }
+.tvbtn2.primary:hover { background: #fff; }
+
+/* ---------- bottom-right chart bar (clock / timezone / auto) ---------- */
+.cb-btn { all: unset; box-sizing: border-box; height: 22px; padding: 0 8px; border-radius: 4px; font: 12px/22px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif; color: #b8b8b8; cursor: pointer; font-variant-numeric: tabular-nums; }
+.cb-btn:hover { background: #2a2a2a; color: #fff; }
+.cb-btn.on { color: #2962ff; }
+.cb-menu { position: fixed; z-index: 150; min-width: 230px; max-height: 70vh; overflow-y: auto; padding: 6px 0; background: #131313; border: 1px solid #2e2e2e; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.55); font: 13px/1 -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif; scrollbar-width: thin; }
+.cb-row { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; cursor: pointer; color: #f0f0f0; }
+.cb-row:hover { background: #2a2a2a; }
+.cb-row .chk { width: 14px; color: #2962ff; }
+.cb-row .lb { flex: 1; }
+.cb-row .off { color: #787b86; font-size: 12px; }
+
+.dsec { margin: 14px 0 2px; font-size: 11px; letter-spacing: .4px; color: #787b86; }
+.chkrow { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.statsbtn { all: unset; box-sizing: border-box; width: 190px; height: 32px; padding: 0 10px; line-height: 30px; border: 1px solid #4a4a4a; border-radius: 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.statsbtn:hover { border-color: #888; }
+
+/* ---------- chart settings dialog + context menus ---------- */
+.sdialog { width: 572px; }
+.sbody { display: flex; height: 440px; border-top: 1px solid #2e2e2e; }
+.snav { width: 172px; flex: none; padding: 8px 6px; border-right: 1px solid #2e2e2e; overflow-y: auto; }
+.snavi { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 6px; color: #d1d4dc; cursor: pointer; }
+.snavi:hover { background: #262626; }
+.snavi.on { background: #262626; font-weight: 600; }
+.snavi svg { width: 22px; height: 22px; color: #9a9a9a; }
+.scontent { flex: 1; padding: 6px 20px 16px; overflow-y: auto; scrollbar-width: thin; }
+.scontent .dsec { margin-top: 18px; }
+.srow { padding: 8px 0; }
+.srow.indent { padding-left: 26px; }
+.srow.two { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 12px; }
+.sctl { display: flex; align-items: center; gap: 8px; }
+.sctl .tvsel:not([style]) { min-width: 170px; }
+.srow.two > span, .srow.two > .chkrow { flex: 1 1 auto; min-width: 150px; white-space: nowrap; }
+.sctl { flex: none; }
+.shint { margin: 4px 0 0 28px; font-size: 12px; color: #787b86; }
+.unit { color: #9a9a9a; }
+.tvctx .tvmenu.ctx { min-width: 260px; }
+.tvctx .tvrow.dim { opacity: .5; }
+.tvctx .tvrow { position: relative; }
+.tvctx .tvsub { position: absolute; min-width: 200px; cursor: default; }
+.tvctx .tvrow .ic { width: 22px; height: 22px; }
+.tvctx .tvrow .ic svg { width: 22px; height: 22px; }
+.watermark { position: absolute; inset: 0 0 28px 0; display: none; align-items: center; justify-content: center; font: 700 64px/1 -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif; pointer-events: none; z-index: 0; }
+#chartbar[data-scale="never"] .cb-auto { display: none; }
+#chartbar[data-scale="hover"] .cb-auto { opacity: 0; transition: opacity .15s; }
+#chartbar[data-scale="hover"]:hover .cb-auto { opacity: 1; }
+
+/* neutralise the app-wide glass transitions inside our dialogs / popups / floating bars */
+.tvmodal select, .tvmodal input, .tvmodal button, .tvmodal textarea,
+.tvpop select, .tvpop input, .tvpop button, .tvfloat button, .tvfloat input,
+.tvbtn, .tvbtn * { transition: none !important; transform: none !important; animation: none !important; }
+.tvpop.tvcolorpop { z-index: 300; } /* above the settings modal (z 200) so pickers opened from it are not hidden behind it */

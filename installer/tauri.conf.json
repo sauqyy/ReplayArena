@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "NQ Replay Setup",
+  "version": "0.1.0",
+  "identifier": "com.nqreplay.setup",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "title": "NQ Replay Setup", "width": 820, "height": 520, "resizable": false, "maximizable": false, "decorations": false, "center": true, "shadow": true, "backgroundColor": "#0a0b10" }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": { "active": false, "icon": ["../src-tauri/icons/icon.ico"] }
+}

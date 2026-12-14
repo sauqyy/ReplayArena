@@ -1,0 +1,5 @@
+/* grip on the movable panels (replay bar, Sell / Buy box) */
+.move-grip { display: grid; place-items: center; align-self: stretch; flex: none; width: 18px; min-height: 28px; color: #6d7280; cursor: grab; touch-action: none; user-select: none; }
+.move-grip:hover { color: #d1d4dc; }
+.move-grip:active { cursor: grabbing; }
+@media (max-width: 900px) { .move-grip { width: 26px; } }

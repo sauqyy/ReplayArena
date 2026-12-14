@@ -1,0 +1,18 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+# market data is large and licensed: pull it with pull_nq.py / pull_nq_1s.py
+data/
+graphify-out/
+# accounts and everyone's saved progress: back this up, never publish it
+userdata/
+.claude/settings.local.json
+.env
+src-tauri/target/
+src-tauri/gen/
+
+src-tauri/binaries/
+installer/gen/
+dist/
+*.log

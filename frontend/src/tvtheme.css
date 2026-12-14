@@ -1,0 +1,215 @@
+/* TradingView look for the trading screen (loaded last). The dashboard keeps its own styling. */
+#app {
+  --bg: #000; --text: #d1d4dc; --muted: #787b86; --line: #2a2a2a; --panel: #000;
+  --green: #089981; --red: #f23645; --blue: #2962ff;
+  font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif;
+  font-size: 13px;
+  padding: 0; gap: 0;
+  grid-template-columns: 52px 1fr;
+  grid-template-rows: 50px 1fr auto 44px;
+  grid-template-areas: "top top" "tools chart" "side side" "bottom bottom";
+  background: #000; color: var(--text);
+}
+html, body { background: #000; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif; }
+::-webkit-scrollbar-thumb { background: #363a45; border-radius: 0; }
+
+#topbar, #tools, #side, #bottom, #chartwrap {
+  background: #000; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 0; box-shadow: none; border: 0;
+}
+#topbar { border-bottom: 1px solid #2a2a2a; padding: 0 6px; gap: 2px; }
+#tools { border-right: 1px solid #2a2a2a; --icon-bg: #000; }
+#side { display: none; border-top: 1px solid #2a2a2a; height: 260px; }
+#side.open { display: block; }
+#bottom { border-top: 1px solid #2a2a2a; padding: 0 12px; }
+#chartwrap { background: #0b0b0e; }
+#chartbar { background: #000; border-top: 1px solid #2a2a2a; }
+
+/* controls: flat, borderless, TV hover */
+#app button, #app select, #app input {
+  border-radius: 4px; transition: none; box-shadow: none; transform: none;
+}
+#topbar button, #topbar select {
+  height: 30px; padding: 0 9px; background: transparent; border: 0; color: #d1d4dc; font: inherit; font-size: 13px; font-weight: 500;
+}
+#topbar button:hover, #topbar select:hover { background: #2a2a2a; color: #fff; transform: none; }
+#topbar button:active { transform: none; background: #363a45; }
+#topbar select option { background: #131313; color: #d1d4dc; }
+#topbar .logo { background: none; color: #fff; -webkit-text-fill-color: #fff; font-size: 13px; letter-spacing: .5px; margin: 0 8px 0 6px; }
+#topbar #contract { background: #1e1e1e; border-radius: 16px; font-weight: 700; padding: 0 12px; margin-right: 4px; }
+#topbar #contract:hover { background: #2a2a2a; }
+#topbar::after { content: ''; }
+#topbar .goto { color: #787b86; }
+#topbar input { height: 28px; background: #131313; border: 1px solid #2e2e2e; color: #d1d4dc; padding: 0 8px; }
+#topbar #btn-reset { color: #f23645; }
+#topbar #btn-reset:hover { background: rgba(242, 54, 69, .15); }
+
+/* timeframe row */
+#tfs { background: transparent; border: 0; padding: 0; gap: 0; border-radius: 0; }
+#tfs button { height: 30px; padding: 0 8px; border-radius: 4px; color: #d1d4dc; background: transparent; font-weight: 500; transform: none; }
+#tfs button:hover:not(:disabled) { background: #2a2a2a; color: #fff; transform: none; }
+#tfs button.active, #tfs button.active:hover { background: #2a2e39; color: #fff; font-weight: 600; }
+#tfs button:disabled { opacity: .3; }
+#tfs .pill { display: none; }
+
+/* indicators dropdown */
+.dropdown { top: 34px; background: #131313; backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid #2e2e2e; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.55); animation: none; padding: 6px 0; width: 220px; }
+.dropdown label { padding: 6px 14px; border-radius: 0; color: #f0f0f0; }
+.dropdown label:hover { background: #2a2a2a; }
+.dropdown h4 { margin: 8px 14px 2px; color: #787b86; letter-spacing: .4px; }
+
+/* replay toolbar */
+#replaybar { top: 12px; background: #131313; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,.4); padding: 4px 6px; gap: 2px; }
+#replaybar button { height: 28px; min-width: 30px; padding: 0 6px; background: transparent; border: 0; color: #d1d4dc; }
+#replaybar button:hover { background: #2a2a2a; color: #fff; }
+#replaybar select { height: 28px; background: transparent; border: 0; color: #d1d4dc; }
+#replaybar select:hover { background: #2a2a2a; }
+#clock { color: #787b86; min-width: 0; padding: 0 8px; }
+#toast, #banner { backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.5); background: #131313; border: 1px solid #2e2e2e; animation: none; }
+#banner.breached { background: #3a1318; border-color: #f23645; }
+#banner.passed { background: #0f2e29; border-color: #089981; }
+
+/* right panel */
+.tabs { padding: 0; border-bottom: 1px solid #2a2a2a; }
+.tab { height: 38px; padding: 0; color: #787b86; border-radius: 0; font-weight: 600; background: transparent; }
+.tab:hover { background: #131313; color: #d1d4dc; }
+.tab.active { color: #fff; box-shadow: inset 0 -2px 0 #2962ff; background: transparent; }
+#side section { padding: 12px 14px; }
+#side h4 { color: #787b86; letter-spacing: .4px; }
+.row { border-bottom: 1px solid #1e1e1e; }
+td, th { border-bottom: 1px solid #1e1e1e; }
+#side input, #side select { background: #131313; border: 1px solid #2e2e2e; border-radius: 4px; }
+#side input:focus, #side select:focus, #topbar input:focus { border-color: #2962ff; box-shadow: none; }
+#side button, #bottom button { background: #1e1e1e; border: 0; border-radius: 4px; color: #d1d4dc; }
+#side button:hover, #bottom button:hover { background: #2a2a2a; transform: none; }
+button.active { background: #2962ff; box-shadow: none; }
+button.buy { background: #089981; box-shadow: none; color: #fff; }
+button.sell { background: #f23645; box-shadow: none; color: #fff; }
+button.buy:hover, button.sell:hover { transform: none; box-shadow: none; filter: brightness(1.12); }
+.gauge .bar { background: #1e1e1e; border-radius: 2px; }
+.gauge .bar i { background: #089981; border-radius: 2px; }
+.gauge .bar i.warn { background: #ff9800; }
+.gauge .bar i.bad { background: #f23645; }
+#rules-chip.ok, #rules-chip.passed { background: #0f2e29; color: #089981; }
+#rules-chip.breached { background: #3a1318; color: #f23645; }
+
+/* top-bar utility icons (settings / fullscreen / screenshot) */
+.tvicon { all: unset; box-sizing: border-box; width: 34px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; cursor: pointer; color: #d1d4dc; }
+.tvicon:hover { background: #2a2a2a; color: #fff; }
+.tvicon svg { width: 24px; height: 24px; }
+
+/* replay bar custom buttons */
+#replaybar button { display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; cursor: pointer; }
+#replaybar button svg { display: block; }
+#replaybar #btn-candle { color: #2962ff; }
+#replaybar #btn-candle:hover { color: #5b8cff; }
+#replaybar select { appearance: none; -webkit-appearance: none; padding: 0 22px 0 8px; border-radius: 4px; cursor: pointer; font-weight: 500;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b8b8b8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 7px center / 9px; }
+#replaybar select:hover { background-color: #2a2a2a; }
+#replaybar select option { background: #1e1e1e; color: #d1d4dc; }
+
+/* ===== top bar polish: soft glass strip, grouped controls, rounded states ===== */
+#topbar {
+  height: 50px; gap: 6px; padding: 0 14px 0 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, #12151b, #07090c); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); position: relative; z-index: 20;
+}
+#topbar .logo { font-weight: 800; font-size: 14px; letter-spacing: 0.6px; margin: 0 10px 0 4px; background: linear-gradient(90deg, #fff, #8fb0ff); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+#topbar button, #topbar select { height: 34px; padding: 0 12px; border-radius: 10px; font-size: 13px; transition: background .12s, color .12s; }
+#topbar button:hover, #topbar select:hover { background: rgba(255, 255, 255, 0.08); }
+#topbar button:focus-visible, #topbar select:focus-visible, #topbar input:focus-visible { outline: 2px solid #5b8cff; outline-offset: 1px; }
+#topbar #btn-dash { color: #aeb4c2; }
+
+/* contract + timezone as pills */
+#topbar #contract, #topbar #tz { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 17px; padding: 0 14px; font-weight: 600; }
+#topbar #tz { font-weight: 500; }
+
+/* timeframes: one segmented control */
+#tfs { display: flex; gap: 2px; padding: 3px; margin: 0 6px; border-radius: 13px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.06); }
+#tfs button { height: 28px; min-width: 34px; padding: 0 9px; border-radius: 10px; color: #9aa0ad; font-weight: 500; }
+#tfs button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); color: #fff; }
+#tfs button.active, #tfs button.active:hover { background: linear-gradient(160deg, #4f86ff, #2962ff); color: #fff; font-weight: 700; box-shadow: 0 3px 12px rgba(41, 98, 255, 0.5); }
+
+/* session jump: grouped */
+#topbar .sessjump { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 13px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.06); }
+#topbar .sessjump button, #topbar .sessjump select { height: 28px; border-radius: 10px; }
+#topbar .sessjump button { padding: 0 9px; color: #aeb4c2; }
+
+/* go to */
+#topbar .goto { gap: 8px; margin-left: 8px; color: #7d8390; }
+#topbar input[type="datetime-local"] { height: 34px; padding: 0 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); color-scheme: dark; }
+#topbar #btn-goto { background: rgba(255, 255, 255, 0.09); color: #fff; font-weight: 600; padding: 0 16px; }
+#topbar #btn-goto:hover { background: rgba(41, 98, 255, 0.5); }
+#topbar #btn-reset { color: #ff6b78; border: 1px solid rgba(242, 54, 69, 0.35); background: transparent; padding: 0 14px; margin-left: 2px; }
+#topbar #btn-reset:hover { background: rgba(242, 54, 69, 0.16); }
+#topbar .tvicon { border-radius: 10px; width: 34px; height: 34px; }
+
+#topbar .logo, #topbar button, #topbar select, #topbar .goto { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 1640px) {
+  #topbar { gap: 4px; padding: 0 10px 0 8px; }
+  #topbar .goto { font-size: 0; margin-left: 4px; }
+  #topbar .goto input { font-size: 13px; }
+  #topbar #btn-dash { font-size: 0; padding: 0 10px; }
+  #topbar #btn-dash::before { content: '\2630'; font-size: 15px; }
+  #topbar #btn-ind { padding: 0 8px; }
+  #tfs button { padding: 0 7px; min-width: 30px; }
+}
+
+/* ===== phones and small tablets: wrap the top bar, stack the floating controls ===== */
+@media (max-width: 900px) {
+  #app { grid-template-rows: auto 1fr auto 40px !important; }
+  #topbar { height: auto; flex-wrap: wrap; padding: 6px 8px; row-gap: 6px; overflow: visible; }
+  #topbar .spacer { display: none; }
+  #tfs { order: 5; flex: 1 1 100%; overflow-x: auto; margin: 0; }
+  #topbar .sessjump, #topbar .goto { order: 6; }
+  #topbar .goto { flex: 1 1 auto; }
+  #tradebox { top: 8px; left: 8px; }
+  #replaybar { top: 66px; left: 8px; right: auto; transform: none; max-width: calc(100% - 16px); }
+  #clock { display: none; }
+  #planchip { top: 122px; max-width: calc(100% - 16px); }
+  #bottom { gap: 6px; padding: 0 8px; overflow-x: auto; }
+  #bottom .muted.small, #bottom .spacer { display: none; }
+  #bottom .acct { white-space: nowrap; font-size: 12px; }
+}
+
+/* minimize the left drawing toolbar (phones and small tablets only) */
+#tools-toggle { display: none; }
+@media (max-width: 900px) {
+  #tools-toggle {
+    position: absolute; left: 0; top: 50%; z-index: 11; transform: translateY(-50%); width: 20px; height: 56px; padding: 0;
+    display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, 0.12); border-left: 0; border-radius: 0 12px 12px 0;
+    background: rgba(16, 19, 25, 0.88); color: #cfd6e6; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  }
+  #tools-toggle:active { background: rgba(41, 98, 255, 0.5); }
+  #tools-toggle:focus-visible { outline: 2px solid #5b8cff; outline-offset: 1px; }
+  #tools-toggle svg { transition: transform .15s; }
+  #app.tools-hidden #tools-toggle svg { transform: rotate(180deg); }
+  #app.tools-hidden { grid-template-columns: 0 1fr !important; }
+  #app.tools-hidden #tools { display: none; }
+}
+
+/* phones: timeframe, session jump and go-to-date open from one button */
+#topbar-more { display: none; }
+@media (max-width: 900px) {
+  #topbar-more { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; font-weight: 600; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 17px; }
+  #topbar-more svg { transition: transform .15s; }
+  #topbar.more-open #topbar-more { background: rgba(41, 98, 255, 0.28); border-color: rgba(91, 140, 255, 0.5); color: #fff; }
+  #topbar.more-open #topbar-more svg { transform: rotate(180deg); }
+  #topbar:not(.more-open) #tfs,
+  #topbar:not(.more-open) .sessjump,
+  #topbar:not(.more-open) .goto,
+  #topbar:not(.more-open) #btn-goto { display: none; }
+}
+
+/* draggable floating toolbars work with touch */
+.tvfloat .grip { touch-action: none; }
+@media (max-width: 900px) {
+  .tvfloat .grip { width: 30px; height: 34px; flex: none; }
+  /* never wider than the chart: the tools inside scroll sideways and the grip stays in view */
+  .tvfav { max-width: calc(100% - 8px); overflow-x: auto; scrollbar-width: none; }
+  .tvfav::-webkit-scrollbar { display: none; }
+  .tvfav .grip { position: sticky; left: -4px; z-index: 1; background: var(--tv-bg); }
+  .tvfav .fb { flex: none; }
+}
+
+/* no mouse on phones: keep the "auto" price-fit button visible */
+@media (max-width: 900px) { #chartbar[data-scale="hover"] .cb-auto { opacity: 1; } }
