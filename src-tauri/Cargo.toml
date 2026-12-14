@@ -1,6 +1,6 @@
 [package]
 name = "nq-replay"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 
 [build-dependencies]
@@ -20,6 +20,7 @@ duckdb = { version = "1.20001.0", features = ["bundled", "parquet", "bundled-icu
 rusqlite = { version = "0.37", features = ["bundled"] }
 scrypt = { version = "0.11", default-features = false, features = ["std"] }
 sha2 = "0.10"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
 rand = "0.9"
 chrono = "0.4"
 rust-embed = "8"

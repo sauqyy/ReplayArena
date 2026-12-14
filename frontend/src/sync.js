@@ -2,7 +2,7 @@
 // this copies the account's data into it at sign-in, and sends every change back.
 //
 // Journal screenshots live in IndexedDB and stay on the device they were taken on.
-import { cloudChanged, cloudFlush } from './cloud.js';
+import { cloudChanged, cloudFlush, disconnect } from './cloud.js';
 
 const OWNER = 'nqx-owner'; // whose data is in this browser's storage right now
 const FIRST = 'nqx-first'; // the first account used on this browser: it keeps the original screenshot databases
@@ -118,6 +118,7 @@ export async function prepare(name) {
 export async function logout() {
   await cloudFlush();
   if (!(await flush()) && !confirm('Some progress is not saved to your account yet (no connection?). Log out anyway?')) return;
+  disconnect();
   await fetch('/api/logout', { method: 'POST' });
   location.reload();
 }

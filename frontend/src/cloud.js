@@ -1,5 +1,5 @@
-// Optional cloud copy of an account's progress and profile, in Supabase. The computer's own save stays the
-// working copy, so everything keeps working offline; this mirrors it, so another computer can pick it up.
+// Accounts are Supabase accounts. Their progress and profile are mirrored there; the computer's own save stays
+// the working copy, so a signed-in app keeps working offline and another computer can pick the progress up.
 // The publishable key is meant to be public: row level security (supabase/schema.sql) protects the data.
 import { synced } from './sync.js';
 
@@ -50,7 +50,7 @@ async function token() {
   try {
     keep(await request('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refresh } }), session.email);
   } catch (error) {
-    if (error.status === 400 || error.status === 401) throw new Error('Your cloud sign-in ran out. Disconnect, then sign in again.');
+    if (error.status === 400 || error.status === 401) throw new Error('Your cloud sign-in ran out. Log out, then log in again.');
     throw error;
   }
   return session.access;
@@ -123,9 +123,13 @@ async function pullProfile() {
 export async function cloudStart(name) {
   user = name;
   session = JSON.parse(localStorage.getItem(slot()) || 'null');
-  if (!session) return;
+  if (!session?.refresh) return;
   try {
     const remote = await download();
+    // the first time, if both hold progress, the player says which one stays
+    if (session.first && Object.keys(remote).length && localKeys().length) return 'choose';
+    delete session.first;
+    store();
     if (Object.keys(remote).length) apply(remote);
     else localKeys().forEach(cloudChanged); // an empty cloud never wipes this computer
     await pullProfile();
@@ -137,29 +141,29 @@ export async function cloudStart(name) {
   setInterval(cloudFlush, 20000);
 }
 
-/**
- * Signs in (or creates the account). Returns 'confirm' when the address must be confirmed first,
- * 'choose' when both this computer and the cloud hold progress, otherwise 'done'.
- */
-export async function connect(email, password, create) {
-  const data = await request(create ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
-  if (!data.access_token) return 'confirm';
-  session = null;
-  keep(data, email);
-  try {
-    const remote = await download();
-    if (Object.keys(remote).length && localKeys().length) return 'choose';
-    await finish(Object.keys(remote).length ? 'cloud' : 'here');
-  } catch (error) {
-    disconnect();
-    throw error;
-  }
-  return 'done';
+/** Signs in, or creates the account. Resolves to null when the address has to be confirmed first. */
+export async function authenticate(email, password, create, name) {
+  const data = await request(create ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password, ...(create ? { data: { name } } : {}) } });
+  return data.access_token ? data : null;
+}
+
+export const signedIn = (name) => Boolean(JSON.parse(localStorage.getItem(`nqx-cloud:${name}`) || 'null')?.refresh);
+
+/** Remembers the sign-in for the account on this computer that it belongs to. */
+export function adopt(name, data) {
+  user = name;
+  const before = JSON.parse(localStorage.getItem(slot()) || 'null');
+  session = before?.uid === data.user.id ? before : null; // what was not uploaded yet still goes up
+  const first = !session || session.first;
+  keep(data, data.user.email);
+  session.first = first; // the next start has to bring the two copies together
+  store();
 }
 
 /** Which copy wins when connecting: 'cloud' or 'here'. */
 export async function finish(winner) {
   const remote = await download();
+  delete session.first;
   if (winner === 'cloud') {
     session.dirty = [];
     apply(remote);
@@ -174,9 +178,11 @@ export async function finish(winner) {
   store();
 }
 
+/** Forgets the sign-in on log-out, but not what still has to be uploaded. */
 export function disconnect() {
   clearTimeout(timer);
+  if (session) session = { email: session.email, uid: session.uid, dirty: session.dirty };
+  store();
   session = null;
   problem = '';
-  store();
 }

@@ -157,7 +157,7 @@ async fn require_login(State(state): State<Shared>, request: Request, next: Next
                 return Fail::new(StatusCode::FORBIDDEN, "Guests can only play in the lobby they were invited to").into_response();
             }
         }
-    } else if !["/api/config", "/api/guest", "/api/login", "/api/register", "/api/logout", "/api/me"].contains(&path)
+    } else if !["/api/config", "/api/guest", "/api/login", "/api/cloud-login", "/api/register", "/api/logout", "/api/me"].contains(&path)
         && state.accounts.user_of(request.headers()).is_none()
     {
         return Fail::new(StatusCode::UNAUTHORIZED, "not signed in").into_response();

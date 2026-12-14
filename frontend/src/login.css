@@ -98,3 +98,7 @@ body.signing-in #app { visibility: hidden; }
   .login-candles g { animation: none; opacity: 0.75; }
   .login-tabs::before, #login .login-go { transition: none; }
 }
+
+#login .login-old { background: none; border: 0; color: inherit; opacity: .65; font: inherit; text-decoration: underline; cursor: pointer; padding: 4px; }
+#login .login-old:hover { opacity: 1; }
+#login .login-name[hidden], #login .login-tabs[hidden] { display: none; }

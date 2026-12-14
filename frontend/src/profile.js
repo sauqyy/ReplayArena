@@ -1,4 +1,4 @@
-import { cloudState, connect, disconnect, finish, pushProfile } from './cloud.js';
+import { cloudState, pushProfile } from './cloud.js';
 
 // The signed-in player's name and picture: shown at the bottom of the sidebar and to friends in races.
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -39,6 +39,13 @@ async function square(file) {
   return canvas.toDataURL('image/jpeg', 0.85);
 }
 
+// Which account this is, and whether everything has reached it.
+function syncNote() {
+  const { email, waiting, problem } = cloudState();
+  if (!email) return `<p>You sign in as ${esc(window.__account.name)}.</p>`;
+  return `<p>Signed in as ${esc(email)}.${waiting ? ` ${waiting} change${waiting === 1 ? '' : 's'} waiting to upload.` : ''}</p>${problem ? `<p class="plan-err" role="alert">${esc(problem)}</p>` : ''}`;
+}
+
 function edit(redraw) {
   let chosen = null; // null: keep the picture, '': remove it, otherwise the new one
   const m = document.createElement('div');
@@ -50,8 +57,7 @@ function edit(redraw) {
       <div><label class="dx-file">Choose picture<input type="file" accept="image/png,image/jpeg,image/webp"></label><button type="button" data-x="remove">Remove picture</button></div>
     </div>
     <label class="dx-field">Name<input name="display" maxlength="24" value="${esc(shownName())}" autocomplete="off"></label>
-    <p>You still sign in as ${esc(window.__account.name)}.</p>
-    <section class="dx-cloud" aria-label="Cloud sync"></section>
+    ${syncNote()}
     <p class="plan-err" role="alert"></p>
     <div class="dx-dact"><button type="button" data-x="no">Cancel</button><button class="primary">Save</button></div>
   </form>`;
@@ -84,65 +90,6 @@ function edit(redraw) {
     m.remove();
     redraw();
   };
-  cloudPanel(m.querySelector('.dx-cloud'));
   document.getElementById('dashboard').append(m);
   form.display.focus();
-}
-
-// Sign in to the cloud copy, inside the profile dialog. The page reloads once progress has been moved.
-function cloudPanel(box, message = '') {
-  const { email, waiting, problem } = cloudState();
-  if (email) {
-    box.innerHTML = `<h4>Cloud sync</h4>
-      <p>Synced as ${esc(email)}.${waiting ? ` ${waiting} change${waiting === 1 ? '' : 's'} waiting to upload.` : ''}</p>
-      <p class="plan-err" role="alert">${esc(message || problem)}</p>
-      <button type="button" data-c="off">Disconnect</button>`;
-    box.querySelector('[data-c=off]').onclick = () => { disconnect(); cloudPanel(box); };
-    return;
-  }
-  box.innerHTML = `<h4>Cloud sync</h4>
-    <p>Keep your progress and profile on more than one computer.</p>
-    <label class="dx-field">Email<input type="email" name="cloud-email" autocomplete="email"></label>
-    <label class="dx-field">Cloud password<input type="password" name="cloud-password" autocomplete="current-password" minlength="8"></label>
-    <p class="plan-err" role="alert">${esc(message)}</p>
-    <div class="dx-cloud-act"><button type="button" data-c="in" class="primary">Sign in</button><button type="button" data-c="new">Create cloud account</button></div>`;
-  const note = (text) => { box.querySelector('.plan-err').textContent = text; };
-  const go = async (create) => {
-    const address = box.querySelector('[type=email]').value.trim();
-    const password = box.querySelector('[type=password]').value;
-    if (!address.includes('@') || password.length < 8) return note('Enter your email and a password of at least 8 characters.');
-    box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-    note(create ? 'Creating…' : 'Signing in…');
-    try {
-      const result = await connect(address, password, create);
-      if (result === 'done') return location.reload();
-      if (result === 'choose') return choose(box);
-      note('Check your email and click the confirmation link, then press Sign in.');
-    } catch (error) {
-      note(error.message);
-    }
-    box.querySelectorAll('button').forEach((b) => { b.disabled = false; });
-  };
-  box.querySelector('[data-c=in]').onclick = () => go(false);
-  box.querySelector('[data-c=new]').onclick = () => go(true);
-  box.onkeydown = (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); go(false); } };
-}
-
-function choose(box) {
-  box.onkeydown = null;
-  box.innerHTML = `<h4>Which progress should stay?</h4>
-    <p>Both this computer and your cloud account have progress. The one you pick replaces the other.</p>
-    <p class="plan-err" role="alert"></p>
-    <div class="dx-cloud-act"><button type="button" data-w="cloud" class="primary">Use the cloud's</button><button type="button" data-w="here">Use this computer's</button><button type="button" data-w="">Cancel</button></div>`;
-  box.querySelectorAll('[data-w]').forEach((b) => {
-    b.onclick = async () => {
-      if (!b.dataset.w) { disconnect(); return cloudPanel(box); }
-      try {
-        await finish(b.dataset.w);
-        location.reload();
-      } catch (error) {
-        box.querySelector('.plan-err').textContent = error.message;
-      }
-    };
-  });
 }

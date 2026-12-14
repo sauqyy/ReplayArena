@@ -1,10 +1,10 @@
 // Sign in first, load that account's progress, and only then start the app (which reads it as it loads).
 import './style.css';
 import './login.css';
-import { showGuest, showLogin, showMessage } from './login.js';
+import { showChoice, showCloudLogin, showGuest, showLogin, showMessage } from './login.js';
 import { logout, prepare } from './sync.js';
 import { loadProfile } from './profile.js';
-import { cloudStart } from './cloud.js';
+import { cloudStart, finish, signedIn } from './cloud.js';
 
 async function boot() {
   const r = await fetch('/api/me');
@@ -14,12 +14,22 @@ async function boot() {
   let user = r.ok ? await r.json() : null;
   // a guest who follows an invite to another lobby joins it afresh
   if (config.guest && user && query.get('key') && query.get('lobby')?.toUpperCase() !== user.guest) user = null;
-  user ??= config.guest ? await showGuest() : await showLogin();
+  if (config.guest) user ??= await showGuest();
+  else if (config.app) {
+    // the app's accounts are cloud accounts; an older account of this computer is moved to one
+    user ??= await showCloudLogin();
+    if (user.old) user = await showLogin({ old: true });
+    if (!user.cloud || !signedIn(user.name)) user = await showCloudLogin(user);
+  } else user ??= await showLogin();
   await prepare(user.name);
   window.__account = { name: user.name, logout };
   window.__desktop = Boolean(config.app); // the app's own window: it can update itself
   if (!user.guest) {
-    await cloudStart(user.name); // brings in changes made on another computer
+    // brings in changes made on another computer
+    if ((await cloudStart(user.name)) === 'choose') {
+      await finish(await showChoice());
+      return location.reload();
+    }
     await loadProfile();
   }
   document.body.classList.remove('signing-in');

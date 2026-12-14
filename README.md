@@ -44,3 +44,11 @@ Replay uses 1s bars from Jul 2024 and 1m bars before that. 15s and 30s charts on
 ## Keys
 
 Space: play/pause. Right arrow: one base bar. Shift+Right: finish the current candle. Right-click a drawing for its menu (Remove is in there, or press Del).
+
+## Accounts
+
+The app signs people in with Supabase accounts (email and password), so every account, name and picture is in
+the project: see Authentication and the `profiles` table. Progress is mirrored there too and also saved on the
+computer, so a signed-in app works offline. Set up the tables once with `supabase/schema.sql`. Friends who join
+a race by link only pick a nickname.
+

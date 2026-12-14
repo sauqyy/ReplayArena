@@ -1,12 +1,13 @@
-// Accounts and saves. Users and sign-ins are in accounts.db (SQLite); each user's progress is in its own
-// save file, saves/<name>.json. Passwords are salted scrypt hashes, sign-ins hashed tokens in an HttpOnly cookie.
+// Accounts and saves. An account is a Supabase account, linked here to a user of this computer. Users and
+// sign-ins are in accounts.db (SQLite); each user's progress is in its own save file, saves/<name>.json. Passwords are salted scrypt hashes, sign-ins hashed tokens in an HttpOnly cookie.
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use axum::extract::{ConnectInfo, State};
+use axum::Extension;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine as _;
 use axum::http::{header, HeaderMap, StatusCode};
@@ -18,9 +19,18 @@ use serde::Deserialize;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-use crate::server::{Fail, Shared};
+use crate::server::{is_local, Fail, Public, Shared};
 
 const COOKIE: &str = "nq_session";
+// the same project and publishable key as frontend/src/cloud.js
+const CLOUD_URL: &str = match option_env!("VITE_SUPABASE_URL") {
+    Some(url) => url,
+    None => "https://rvvvfohytsbyxspqbkaq.supabase.co",
+};
+const CLOUD_KEY: &str = match option_env!("VITE_SUPABASE_KEY") {
+    Some(key) => key,
+    None => "sb_publishable_9Cuxt7mnY4SRfoHp36xazA_3Bb859Fv",
+};
 const DAYS: i64 = 30;
 const MAX_VALUE: usize = 4_000_000; // characters in one saved item
 const MAX_TOTAL: usize = 25_000_000; // characters saved by one account
@@ -73,6 +83,7 @@ impl Store {
         db.execute_batch(
             "create table if not exists users (id integer primary key, name text unique collate nocase, salt blob, hash blob);
              create table if not exists tokens (hash text primary key, user_id integer, expires integer);
+             create table if not exists cloud (uid text primary key, name text collate nocase);
              create table if not exists profiles (name text primary key collate nocase, display text, picture blob, mime text, rev integer not null default 0);",
         )
         .map_err(|e| e.to_string())?;
@@ -106,6 +117,43 @@ impl Store {
                 |r| r.get(0),
             )
             .ok()
+    }
+
+    fn is_cloud(&self, name: &str) -> bool {
+        self.db.lock().unwrap().query_row("select 1 from cloud where name = ?1", [name], |_| Ok(())).is_ok()
+    }
+
+    /// The user of this computer that belongs to a Supabase account. The first time, that is `current` (an older
+    /// account moving online) if it has none yet, and otherwise a new user named after `wanted`.
+    fn linked(&self, uid: &str, current: Option<String>, wanted: &str, display: &str) -> Result<(i64, String), Fail> {
+        let db = self.db.lock().unwrap();
+        let id_of = |name: &str| db.query_row("select id, name from users where name = ?1", [name], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))).optional();
+        let known: Option<String> = db.query_row("select name from cloud where uid = ?1", [uid], |r| r.get(0)).optional()?;
+        if let Some(found) = known.as_deref().map(id_of).transpose()?.flatten() {
+            return Ok(found);
+        }
+        let taken = |name: &str| db.query_row("select 1 from cloud where name = ?1", [name], |_| Ok(())).is_ok();
+        let user = match current.filter(|name| !taken(name)).as_deref().map(id_of).transpose()?.flatten() {
+            Some(user) => user,
+            None => {
+                let base = local_name(wanted);
+                let mut name = base.clone();
+                for n in 2.. {
+                    if id_of(&name)?.is_none() && !self.save_file(&name).exists() {
+                        break;
+                    }
+                    name = format!("{base}{n}");
+                }
+                // no password of its own: Supabase checks it
+                db.execute("insert into users (name, salt, hash) values (?1, ?2, ?3)", (&name, &rand::random::<[u8; 16]>()[..], &rand::random::<[u8; 32]>()[..]))?;
+                let id = db.last_insert_rowid();
+                (id, name)
+            }
+        };
+        db.execute("insert or replace into cloud values (?1, ?2)", (uid, &user.1))?;
+        // an older account keeps a name it already chose
+        db.execute("insert into profiles (name, display) values (?1, ?2) on conflict(name) do update set display = coalesce(display, ?2)", (&user.1, display))?;
+        Ok(user)
     }
 
     /// The name to show for an account, and the picture's version if it has one.
@@ -171,7 +219,53 @@ struct Login {
 async fn me(State(s): State<Shared>, headers: HeaderMap) -> Result<Response, Fail> {
     let name = s.accounts.user_of(&headers).ok_or_else(|| Fail::new(StatusCode::UNAUTHORIZED, "not signed in"))?;
     let guest = s.accounts.guest_of(&headers).map(|g| g.code);
-    Ok(Json(json!({ "name": name, "guest": guest })).into_response())
+    let cloud = guest.is_none() && s.accounts.is_cloud(&name);
+    Ok(Json(json!({ "name": name, "guest": guest, "cloud": cloud })).into_response())
+}
+
+/// A user name of this computer made from anything: letters, numbers, dot, dash and underscore.
+fn local_name(wanted: &str) -> String {
+    let name: String = wanted.chars().filter(|c| c.is_ascii_alphanumeric() || "_.-".contains(*c)).take(24).collect();
+    if name.len() < 3 { "player".into() } else { name }
+}
+
+#[derive(Deserialize)]
+struct CloudLogin {
+    access_token: String,
+}
+
+#[derive(Deserialize)]
+struct CloudUser {
+    id: String,
+    #[serde(default)]
+    email: String,
+    #[serde(default)]
+    user_metadata: serde_json::Value,
+}
+
+/// Signs in with a Supabase sign-in. Supabase is asked who the token belongs to, so it cannot be made up.
+async fn cloud_login(State(s): State<Shared>, public: Option<Extension<Public>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Json(body): Json<CloudLogin>) -> Result<Response, Fail> {
+    if !is_local(&public, peer, &headers) {
+        return Err(Fail::new(StatusCode::FORBIDDEN, "Only the computer running the app can do this"));
+    }
+    let offline = |_| Fail::new(StatusCode::BAD_GATEWAY, "Could not reach the cloud. Check your connection");
+    let reply = reqwest::Client::new()
+        .get(format!("{CLOUD_URL}/auth/v1/user"))
+        .header("apikey", CLOUD_KEY)
+        .bearer_auth(&body.access_token)
+        .timeout(Duration::from_secs(10))
+        .send()
+        .await
+        .map_err(offline)?;
+    if !reply.status().is_success() {
+        return Err(Fail::new(StatusCode::UNAUTHORIZED, "That sign-in was not accepted. Try again"));
+    }
+    let who: CloudUser = reply.json().await.map_err(offline)?;
+    let display: String = who.user_metadata["name"].as_str().unwrap_or("").trim().chars().filter(|c| !c.is_control()).take(24).collect();
+    let display = if display.is_empty() { who.email.split('@').next().unwrap_or("").chars().take(24).collect() } else { display };
+    let current = if s.accounts.guest_of(&headers).is_none() { s.accounts.user_of(&headers) } else { None };
+    let (id, name) = s.accounts.linked(&who.id, current, &display, &display)?;
+    s.accounts.sign_in(id, &name)
 }
 
 async fn register(State(s): State<Shared>, ConnectInfo(peer): ConnectInfo<SocketAddr>, Json(body): Json<Login>) -> Result<Response, Fail> {
@@ -342,6 +436,7 @@ pub fn routes() -> Router<Shared> {
         .route("/api/profile/picture", get(read_picture))
         .route("/api/register", post(register))
         .route("/api/login", post(login))
+        .route("/api/cloud-login", post(cloud_login))
         .route("/api/logout", post(logout))
         .route("/api/progress", get(read_progress).post(write_progress))
 }
