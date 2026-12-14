@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ReplayArena</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; box-sizing: border-box;
+         background: #0a0c11; color: #fff; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; text-align: center; }
+  span { color: #e6c883; font-size: 56px; line-height: 1; }
+  h1 { margin: 0; font-size: 30px; }
+  p { margin: 0; color: #9a9ea9; line-height: 1.6; max-width: 34ch; }
+</style>
+</head>
+<body>
+  <span aria-hidden="true">&#8734;</span>
+  <h1>Email confirmed</h1>
+  <p>Go back to ReplayArena and log in. You can close this page.</p>
+  <script>
+    // Supabase puts the result after the #. A used or expired link says so there.
+    const result = new URLSearchParams(location.hash.slice(1));
+    if (result.get('error')) {
+      document.querySelector('h1').textContent = 'This link did not work';
+      document.querySelector('p').textContent = 'It may have expired or been used already. Try logging in to ReplayArena.';
+    }
+    // nothing here needs the sign-in tokens, so take them out of the address bar
+    history.replaceState(null, '', location.pathname);
+  </script>
+</body>
+</html>

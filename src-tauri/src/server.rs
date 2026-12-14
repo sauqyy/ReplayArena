@@ -127,6 +127,7 @@ fn router(state: Shared) -> Router {
         .route("/api/config", get(config))
         .route("/api/online", post(online))
         .route("/api/update", get(update::check).post(update::install))
+        .route("/api/update/progress", get(update::progress))
         .route("/api/meta", get(meta))
         .route("/api/bars", get(bars))
         .route("/api/base", get(base))

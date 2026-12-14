@@ -1,0 +1,36 @@
+<!-- Paste into Supabase: Authentication, Emails, "Confirm signup". Subject: Confirm your ReplayArena account -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f2f1ed" style="background:#f2f1ed; padding:32px 12px;">
+  <tr>
+    <td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px; font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+        <tr>
+          <td bgcolor="#0a0c11" style="background:#0a0c11; padding:22px 32px; font-size:18px; font-weight:700; color:#ffffff;">
+            <span style="color:#e6c883; font-size:22px;">&#8734;</span>&nbsp; ReplayArena
+          </td>
+        </tr>
+        <tr>
+          <td bgcolor="#ffffff" style="background:#ffffff; padding:32px;">
+            <h1 style="margin:0 0 12px; font-size:24px; line-height:1.25; color:#0a0c11;">Confirm your email</h1>
+            <p style="margin:0 0 24px; font-size:15px; line-height:1.6; color:#43464f;">
+              You created a ReplayArena account with {{ .Email }}. Confirm it, then log in from the app.
+            </p>
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr>
+                <td bgcolor="#0a0c11" style="background:#0a0c11;">
+                  <a href="{{ .ConfirmationURL }}" style="display:inline-block; padding:14px 28px; font-size:15px; font-weight:600; color:#ffffff; text-decoration:none;">Confirm email</a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:24px 0 0; font-size:12.5px; line-height:1.6; color:#7a7d86;">
+              Button not working? Copy this address into your browser:<br>
+              <a href="{{ .ConfirmationURL }}" style="color:#7a7d86; word-break:break-all;">{{ .ConfirmationURL }}</a>
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 32px; font-size:12px; color:#8b8e96;">If you didn't create this account, you can ignore this email.</td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
