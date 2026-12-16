@@ -1,6 +1,6 @@
 import { cloudState, pushProfile } from './cloud.js';
 
-// The signed-in player's name and picture: shown at the bottom of the sidebar and to friends in races.
+// The signed-in player's name and picture: shown at the top of the sidebar and to friends in races.
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let profile = null; // { display, picture } from the app; stays null where the server has no profiles
 
@@ -14,11 +14,15 @@ const face = (picture, name, size = '') => (picture
   ? `<img class="dx-face ${size}" src="${esc(picture)}" alt="">`
   : `<span class="dx-face ${size}" aria-hidden="true">${esc(name.slice(0, 1).toUpperCase())}</span>`);
 
-export function profileCard() {
+export function profileCard(line, update) {
   if (!window.__account) return '';
-  return `<div class="dx-me">
-    <button type="button" id="d-profile" title="${profile ? 'Change your name and picture' : `Signed in as ${esc(window.__account.name)}`}" ${profile ? '' : 'disabled'}>${face(profile?.picture, shownName())}<span><b>${esc(shownName())}</b>${profile ? '<small>Edit profile</small>' : ''}</span></button>
-    <button type="button" id="d-logout" title="Log out" aria-label="Log out"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg></button>
+  return `<div class="dx-who">
+    <button type="button" class="dx-player" data-pop="who" aria-expanded="false">${face(profile?.picture, shownName())}<span><b>${esc(shownName())}</b><small>${line}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></button>
+    <div class="dx-pop" id="pop-who" hidden>
+      <button type="button" id="d-profile" ${profile ? '' : 'disabled'}>Edit profile</button>
+      ${update}
+      <button type="button" id="d-logout">Log out</button>
+    </div>
   </div>`;
 }
 

@@ -106,6 +106,7 @@ const NEG = '#f23645';
 let activeView = window.__matches ? 'matches' : 'overview';
 let drawnView = null; // to animate only when the tab changes, not on every redraw
 let marker = null; // where the highlight in the sidebar was, so it can slide from there
+let openPop = null; // which sidebar popup is open, kept across redraws
 
 const NAV = [
   ['overview', 'Overview', '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
@@ -138,6 +139,24 @@ function showMatches() {
   if (activeView !== 'matches') return;
   import('./race/lobby.js').then((lobby) => lobby.openLobby(window.__matches?.code || null, true));
 }
+
+// The sidebar's two popups: the player menu and the session setup.
+function showPops(el) {
+  el.querySelectorAll('[data-pop]').forEach((b) => {
+    const on = b.dataset.pop === openPop;
+    b.setAttribute('aria-expanded', String(on));
+    el.querySelector(`#pop-${b.dataset.pop}`).hidden = !on;
+  });
+}
+const closePops = () => {
+  openPop = null;
+  const el = document.getElementById('dashboard');
+  if (el) showPops(el);
+};
+document.addEventListener('click', (e) => { if (openPop && !e.target.closest('.dx-pop, [data-pop]')) closePops(); });
+document.addEventListener('keydown', (e) => { if (openPop && e.key === 'Escape') closePops(); });
+
+const startLabel = (value) => (value ? `${new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(`${value}:00Z`))} UTC` : 'Pick a start date');
 
 function stat(label, value, klass = '', sub = '') {
   return `<div class="dx-stat"><div class="dx-label">${label}</div><div class="dx-val ${klass}">${value}</div>${sub ? `<div class="dx-sub">${sub}</div>` : ''}</div>`;
@@ -483,23 +502,27 @@ export function renderDashboard(el, broker, opts) {
     <div class="dx">
       <aside class="dx-side" aria-label="Menu">
         <div class="dx-brand"><img src="/mark.svg" alt="">ReplayArena</div>
+        ${profileCard(`Net P&amp;L <strong class="${cls(s.net)}">${money(s.net)}</strong>`, updateButton())}
         <div class="dx-navs">
           <i class="dx-ind" aria-hidden="true"></i>
-          <nav aria-label="Backtest"><h4>Backtest</h4>${NAV.map(([id, label, path]) => navButton(id, label, path)).join('')}</nav>
-          <nav aria-label="Multiplayer"><h4>Multiplayer</h4>${navButton('matches', 'Matches', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .700 3.200 2.500 3.500 5.200"/>')}</nav>
+          <nav aria-label="Backtest">${NAV.map(([id, label, path]) => navButton(id, label, path)).join('')}</nav>
+          <nav aria-label="Multiplayer">${navButton('matches', 'Matches', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .700 3.200 2.500 3.500 5.200"/>')}</nav>
         </div>
-        <div class="dx-setup">
-          <button class="dx-sname" data-view="sessions" title="Manage sessions"><b>${curName}</b><span>Switch</span></button>
-          <div class="dx-seg" role="group" aria-label="Contract">${[['NQ', '$20 per point'], ['MNQ', '$2 per point']].map(([c, tip]) => `<button type="button" data-contract="${c}" class="${c === contract ? 'on' : ''}" aria-pressed="${c === contract}" ${contractLocked ? 'disabled' : ''} title="${contractLocked ? 'Close your position and cancel orders to switch contract' : `${c}: ${tip}`}">${c}</button>`).join('')}</div>
-          <label class="dx-start">Start from<span><input id="d-start" type="datetime-local" value="${startValue}" aria-label="Start from (UTC)" />${randomStart ? `<button type="button" id="d-rand" class="dx-dice" title="Pick a random start date" aria-label="Pick a random start date">${DICE}</button>` : ''}</span></label>
-          <button id="d-go" class="primary">${hasProgress ? 'Continue backtesting' : 'Start backtesting'}</button>
-          <button id="d-plan" title="Replay only the sessions you pick">Backtest by session</button>
-          ${planIds.length ? `<span class="dx-plan" title="Session plan is on">Plan: ${planIds.map((id) => esc(marketSessions.find((m) => m.id === id)?.name ?? id)).join(' + ')}${planOne ? ', 1 trade a day' : ''}<button id="d-planoff" aria-label="Turn off session plan">Stop</button></span>` : ''}
-          ${hasProgress ? '<button id="d-reset" class="danger">New account</button>' : ''}
-        </div>
-        <div class="dx-foot">
-          ${updateButton()}
-          ${profileCard()}
+        <div class="dx-dock">
+          <div class="dx-pop" id="pop-setup" role="group" aria-label="Session setup" hidden>
+            <div class="dx-sessions">${sessions.list.map((x) => `<button type="button" data-session="${x.id}" class="${x.id === sessions.active ? 'on' : ''}" aria-pressed="${x.id === sessions.active}">${esc(x.name)}</button>`).join('')}</div>
+            <div class="dx-seg" role="group" aria-label="Contract">${[['NQ', '$20 per point'], ['MNQ', '$2 per point']].map(([c, tip]) => `<button type="button" data-contract="${c}" class="${c === contract ? 'on' : ''}" aria-pressed="${c === contract}" ${contractLocked ? 'disabled' : ''} title="${contractLocked ? 'Close your position and cancel orders to switch contract' : `${c}: ${tip}`}">${c}</button>`).join('')}</div>
+            <label class="dx-start">Start from (UTC)<span><input id="d-start" type="datetime-local" value="${startValue}" />${randomStart ? `<button type="button" id="d-rand" class="dx-dice" title="Pick a random start date" aria-label="Pick a random start date">${DICE}</button>` : ''}</span></label>
+            ${planIds.length ? `<span class="dx-plan" title="Session plan is on">Plan: ${planIds.map((id) => esc(marketSessions.find((m) => m.id === id)?.name ?? id)).join(' + ')}${planOne ? ', 1 trade a day' : ''}<button id="d-planoff" aria-label="Turn off session plan">Stop</button></span>` : ''}
+            <div class="dx-links">
+              <button type="button" id="d-plan" title="Replay only the sessions you pick">Backtest by session</button>
+              <button type="button" id="d-newses">New session</button>
+              <button type="button" data-view="sessions">Manage sessions</button>
+              ${hasProgress ? '<button type="button" id="d-reset" class="danger">New account</button>' : ''}
+            </div>
+          </div>
+          <button type="button" class="dx-what" data-pop="setup" aria-expanded="false"><span><b>${curName}, ${contract}</b><small id="d-when">${startLabel(startValue)}</small>${planIds.length ? '<small>Session plan on</small>' : ''}</span><span>Change</span></button>
+          <button type="button" id="d-go"><span class="dx-coin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></span><span><strong>${hasProgress ? 'Continue backtesting' : 'Start backtesting'}</strong><small>${hasProgress ? 'Pick up where you stopped' : 'Replay from the date above'}</small></span></button>
         </div>
       </aside>
       <div class="dx-body"><main class="dx-main">
@@ -531,13 +554,32 @@ export function renderDashboard(el, broker, opts) {
       renderDashboard(el, broker, opts);
     };
   });
+  showPops(el);
+  el.querySelectorAll('[data-pop]').forEach((b) => {
+    b.onclick = () => {
+      openPop = openPop === b.dataset.pop ? null : b.dataset.pop;
+      showPops(el);
+    };
+  });
+  el.querySelectorAll('[data-session]').forEach((b) => {
+    b.onclick = () => { if (b.dataset.session !== sessions.active) sessions.onSelect(b.dataset.session); };
+  });
+  const newSession = async () => {
+    closePops();
+    const name = await askModal({ title: 'New session', input: `Session ${sessions.list.length + 1}`, ok: 'Create' });
+    if (name !== null) sessions.onNew(name.trim());
+  };
+  el.querySelector('#d-newses').onclick = newSession;
+  const when = () => { el.querySelector('#d-when').textContent = startLabel(el.querySelector('#d-start').value); };
+  el.querySelector('#d-start').oninput = when;
   el.querySelectorAll('[data-contract]').forEach((b) => { b.onclick = () => onContract(b.dataset.contract); });
   const dice = el.querySelector('#d-rand');
-  if (dice) dice.onclick = () => { const i = el.querySelector('#d-start'); i.value = randomStart(i.value.slice(11, 16)); };
+  if (dice) dice.onclick = () => { const i = el.querySelector('#d-start'); i.value = randomStart(i.value.slice(11, 16)); when(); };
   wireProfile(el, () => renderDashboard(el, broker, opts));
   wireUpdate(el);
   el.querySelector('#d-go').onclick = () => onStart(el.querySelector('#d-start').value);
   el.querySelector('#d-plan').onclick = async () => {
+    closePops();
     const r = await planModal({ sessions: marketSessions, startValue: el.querySelector('#d-start').value, buffer: bufferCandles, chosen: planIds, one: planOne, randomStart });
     if (r) onStartPlan(r.ids, r.value, r.one);
   };
@@ -551,10 +593,8 @@ export function renderDashboard(el, broker, opts) {
       b.onclick = async () => {
         const act = b.dataset.act;
         if (act === 'open') sessions.onSelect(id);
-        else if (act === 'new') {
-          const name = await askModal({ title: 'New session', input: `Session ${sessions.list.length + 1}`, ok: 'Create' });
-          if (name !== null) sessions.onNew(name.trim());
-        } else if (act === 'ren') {
+        else if (act === 'new') await newSession();
+        else if (act === 'ren') {
           const name = await askModal({ title: 'Rename session', input: cur.name, ok: 'Save' });
           if (name && name.trim()) sessions.onRename(id, name.trim());
         } else if (act === 'del') {

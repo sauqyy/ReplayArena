@@ -21,7 +21,9 @@ let server = {}; // /api/config: desktop app or invited guest, and the online ad
 let invited = null; // the lobby a guest was invited to
 const $ = (s) => root.querySelector(s);
 const show = (html) => {
-  root.innerHTML = `<header class="lb-bar"><b><img src="/mark.svg" alt="">ReplayArena</b>${server.guest ? '' : `<a href="${location.pathname}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Back to my backtest</a>`}</header><main>${html}</main>`;
+  // the moving background is put in once, so it does not restart when the screen changes
+  if (!root.querySelector('.lb-glow')) root.innerHTML = '<div class="lb-glow" aria-hidden="true"><div><i></i><i></i><i></i></div></div><div class="lb-screen"></div>';
+  root.querySelector('.lb-screen').innerHTML = `<header class="lb-bar"><b><img src="/mark.svg" alt="">ReplayArena</b>${server.guest ? '' : `<a href="${location.pathname}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Back to my backtest</a>`}</header><main>${html}</main>`;
 };
 const stop = () => { clearInterval(timer); timer = null; };
 const dayBars = (sessions) => SESSIONS.map((s) => `<i class="${!sessions.length || sessions.includes(s.id) ? 'on' : ''}" style="left:${(((s.from + 6) % 24) / 24) * 100}%;width:${(s.mins / 1440) * 100}%"></i>`).join('');
@@ -60,12 +62,33 @@ function setup(message = '') {
     return;
   }
   history.replaceState(null, '', '?lobby');
+  // two choices in the middle: start a lobby, or join one with its code
   show(`
-    <div class="head">
-      <div><h1>Race your friends<br>on the same chart</h1><p>Everyone starts at the same candle with their own account and their own replay controls. The most profit when the clock runs out wins.</p></div>
-      <form class="join"><input name="code" placeholder="${server.app ? 'Code or link' : 'Code'}" aria-label="Invite code or link" autocomplete="off" required><button>Join lobby</button></form>
-    </div>
-    <p class="lb-error" role="alert">${esc(message)}</p>
+    <div class="choose">
+      <h1>Race your friends<br>on the same chart</h1>
+      <p>Everyone starts at the same candle with their own account. The most profit when the clock runs out wins.</p>
+      <p class="lb-error" role="alert">${esc(message)}</p>
+      <div class="ways">
+        <section class="panel way"><h2>Create a lobby</h2><p>Set the rules, then send your friends the code.</p><button type="button" class="primary wide" id="new">Create lobby</button></section>
+        <section class="panel way"><h2>Join a lobby</h2><p>Enter the code your friend sent you.</p><form class="join"><input name="code" placeholder="${server.app ? 'Code or link' : 'Code'}" aria-label="Invite code or link" autocomplete="off" required><button>Join lobby</button></form></section>
+      </div>
+    </div>`);
+  $('#new').onclick = () => configure();
+  $('.join').onsubmit = (e) => {
+    e.preventDefault();
+    const text = e.target.elements.code.value.trim();
+    // a friend's invite link opens their game; their computer is the server
+    if (/^https?:\/\//i.test(text)) location.href = text;
+    else enter(text.toUpperCase());
+  };
+}
+
+// The rules of a new lobby.
+function configure() {
+  show(`
+    <button type="button" id="back">Back</button>
+    <div class="head"><h1>Set up your lobby</h1></div>
+    <p class="lb-error" role="alert"></p>
     <div class="presets">${PRESETS.map((p) => `<button type="button" class="preset" data-preset="${p.id}"><strong>${p.name}</strong><span>${p.text}</span><div class="day">${dayBars(p.set.sessions)}</div></button>`).join('')}</div>
     <div class="cols">
       <div class="stack">
@@ -122,13 +145,7 @@ function setup(message = '') {
       $('.lb-error').textContent = e.message;
     }
   };
-  $('.join').onsubmit = (e) => {
-    e.preventDefault();
-    const text = e.target.elements.code.value.trim();
-    // a friend's invite link opens their game; their computer is the server
-    if (/^https?:\/\//i.test(text)) location.href = text;
-    else enter(text.toUpperCase());
-  };
+  $('#back').onclick = () => setup();
   paint();
 }
 
