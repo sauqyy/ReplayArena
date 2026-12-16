@@ -64,11 +64,17 @@ fn start(app: tauri::AppHandle) -> Result<(), String> {
     app.manage(state);
     let page = |name: &str| format!("{url}{name}").parse().map(WebviewUrl::External).map_err(|_| "bad address".to_string());
     // the app loads hidden while the launch animation plays over the bare desktop
+    // 1400 x 900, or smaller where the screen is, so that centred it is all on screen
+    let (width, height) = app.primary_monitor().ok().flatten().map_or((1400.0, 900.0), |m| {
+        let screen = m.size().to_logical::<f64>(m.scale_factor());
+        ((screen.width - 40.0).min(1400.0), (screen.height - 80.0).min(900.0))
+    });
     let main = WebviewWindowBuilder::new(&app, "main", page("shell.html")?)
         .title("ReplayArena")
         .decorations(false) // shell.html draws its own title bar
         .background_color(tauri::window::Color(10, 12, 17, 255))
-        .inner_size(1400.0, 900.0)
+        .inner_size(width, height)
+        .center()
         .min_inner_size(420.0, 600.0)
         .visible(false)
         .build()
