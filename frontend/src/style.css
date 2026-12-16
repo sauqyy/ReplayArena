@@ -261,3 +261,9 @@ button.primary:hover { background: linear-gradient(135deg, #5580ff, #9168ff); tr
   border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--muted); font-size: 12px;
 }
 @keyframes sw-sweep { from { left: -35%; } to { left: 100%; } }
+
+/* slim scrollbars everywhere: a soft thumb on no track, gold when you point at it */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { min-height: 40px; border: 3px solid transparent; border-radius: 8px; background: rgba(154, 160, 178, 0.24) padding-box; }
+::-webkit-scrollbar-thumb:hover { border-width: 2px; background-color: rgba(230, 200, 131, 0.6); }

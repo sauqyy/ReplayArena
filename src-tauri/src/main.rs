@@ -62,12 +62,50 @@ fn start(app: tauri::AppHandle) -> Result<(), String> {
     };
     let (url, state) = tauri::async_runtime::block_on(server::start(app.clone(), &data, &home))?;
     app.manage(state);
-    WebviewWindowBuilder::new(&app, "main", WebviewUrl::External(url.parse().map_err(|_| "bad address")?))
+    let page = |name: &str| format!("{url}{name}").parse().map(WebviewUrl::External).map_err(|_| "bad address".to_string());
+    // the app loads hidden while the launch animation plays over the bare desktop
+    let main = WebviewWindowBuilder::new(&app, "main", page("shell.html")?)
         .title("ReplayArena")
+        .decorations(false) // shell.html draws its own title bar
+        .background_color(tauri::window::Color(10, 12, 17, 255))
         .inner_size(1400.0, 900.0)
         .min_inner_size(420.0, 600.0)
+        .visible(false)
         .build()
         .map_err(|e| e.to_string())?;
+    if splash(&app, page("splash.html")?).is_err() {
+        let _ = main.show(); // no animation is better than no app
+    }
+    Ok(())
+}
+
+/// The see-through launch window. When it goes away, however that happens, the app is shown.
+fn splash(app: &tauri::AppHandle, page: WebviewUrl) -> tauri::Result<()> {
+    let window = WebviewWindowBuilder::new(app, "splash", page)
+        .title("ReplayArena")
+        .transparent(true)
+        .decorations(false)
+        .shadow(false)
+        .resizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .inner_size(1100.0, 720.0)
+        .center()
+        .build()?;
+    let handle = app.clone();
+    window.on_window_event(move |event| {
+        if let tauri::WindowEvent::Destroyed = event {
+            if let Some(main) = handle.get_webview_window("main") {
+                let _ = main.show();
+                let _ = main.set_focus();
+            }
+        }
+    });
+    // in case the animation page never gets to close itself
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(9));
+        let _ = window.close();
+    });
     Ok(())
 }
 

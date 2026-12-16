@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReplayArena</title>
+<!-- The desktop window: our own title bar, with the app underneath in a frame. The frame keeps the app's
+     sizes and mouse positions exactly as they are without the bar. -->
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0c11; }
+body { display: flex; flex-direction: column; font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; user-select: none; }
+header { flex: none; position: relative; display: flex; align-items: center; height: 36px; background: #0a0c11; border-bottom: 1px solid #1d212b; box-sizing: border-box; }
+header::after { content: ''; position: absolute; left: 0; bottom: -1px; width: 288px; max-width: 50%; height: 1px; background: linear-gradient(90deg, #e6c883, transparent); pointer-events: none; }
+.name { display: flex; align-items: center; gap: 10px; padding-left: 16px; font-size: 12.5px; font-weight: 700; letter-spacing: .01em; color: #e8eaf0; pointer-events: none; }
+.name img { width: 26px; }
+.drag { flex: 1; align-self: stretch; }
+button { display: grid; place-items: center; width: 46px; height: 35px; padding: 0; border: 0; background: transparent; color: #9aa0b2; cursor: default; transition: background-color .12s, color .12s; }
+button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+button.close:hover { background: #d9465a; color: #fff; }
+button:focus-visible { outline: 2px solid #e6c883; outline-offset: -3px; }
+svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+body.max .one, body:not(.max) .two { display: none; }
+</style>
+</head>
+<body>
+<header data-tauri-drag-region>
+  <span class="name"><img src="/mark.svg" alt="">ReplayArena</span>
+  <span class="drag" data-tauri-drag-region></span>
+  <button type="button" data-do="minimize" aria-label="Minimize" title="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+  <button type="button" data-do="toggle_maximize" aria-label="Maximize or restore" title="Maximize"><svg class="one" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.5"/></svg><svg class="two" viewBox="0 0 12 12"><rect x="1.5" y="3.5" width="7" height="7" rx="1.5"/><path d="M4 3.5v-1a1 1 0 0 1 1-1h4.5a1 1 0 0 1 1 1V7a1 1 0 0 1-1 1h-1"/></svg></button>
+  <button type="button" class="close" data-do="close" aria-label="Close" title="Close"><svg viewBox="0 0 12 12"><path d="m2.5 2.5 7 7m0-7-7 7"/></svg></button>
+</header>
+<iframe src="/" title="ReplayArena" allow="clipboard-write; fullscreen" allowfullscreen></iframe>
+<script>
+const window_ = (action) => window.__TAURI_INTERNALS__?.invoke(`plugin:window|${action}`, { label: 'main' });
+document.querySelectorAll('[data-do]').forEach((b) => { b.onclick = () => window_(b.dataset.do); });
+const state = async () => document.body.classList.toggle('max', Boolean(await window_('is_maximized')));
+addEventListener('resize', state);
+state();
+const app = document.querySelector('iframe');
+app.addEventListener('load', () => app.focus());
+</script>
+</body>
+</html>

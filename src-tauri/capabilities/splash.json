@@ -1,0 +1,7 @@
+{
+  "identifier": "splash-window",
+  "description": "Lets the launch animation close its own window when it is done.",
+  "windows": ["splash"],
+  "remote": { "urls": ["http://127.0.0.1:47800/*"] },
+  "permissions": ["core:window:allow-close"]
+}

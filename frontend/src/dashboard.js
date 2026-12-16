@@ -204,24 +204,19 @@ function equitySvg(curve, start) {
   <i class="dot" style="left:${(x(curve.length - 1) / W) * 100}%;top:${(y(curve[curve.length - 1]) / H) * 100}%;background:${color}"></i><div class="tip"></div></div>`;
 }
 
-function ring(parts, size = 88, w = 9) {
-  const r = (size - w) / 2;
-  const c = 2 * Math.PI * r;
-  const tot = parts.reduce((a, p) => a + p.v, 0) || 1;
-  let off = 0;
-  const segs = parts
-    .map((p) => {
-      const len = (p.v / tot) * c;
-      const el = `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${p.c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${Math.max(len - 8, 0.01)} ${c}" stroke-dashoffset="${-off - 4}" transform="rotate(-90 ${size / 2} ${size / 2})" />`;
-      off += len;
-      return len > 0 ? el : '';
-    })
-    .join('');
-  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#1e1e1e" stroke-width="${w}" />${segs}</svg>`;
+// The headline numbers: one strip, every column the same shape (name, value, a thin picture, two notes).
+function kpi(label, value, tone, picture, left, right = '') {
+  return `<div class="kpi"><div class="kpi-name">${label}</div><div class="kpi-value ${tone}">${value}</div>${picture}<div class="kpi-notes"><span>${left}</span><span>${right}</span></div></div>`;
 }
-
-function widget(label, big, bigCls, visual, foot) {
-  return `<div class="wg"><div class="dx-label">${label}</div><div class="wg-body"><div class="wg-big ${bigCls}">${big}</div>${visual}</div>${foot ? `<div class="dx-sub">${foot}</div>` : ''}</div>`;
+// how much of the whole is good (green) and bad (red); an empty track until there is something to show
+const share = (good, bad) => `<div class="kpi-bar">${good || bad ? `<i class="good" style="flex-grow:${good}"></i><i class="bad" style="flex-grow:${bad}"></i>` : ''}</div>`;
+// the balance after each closed trade, as a small line
+function spark(curve) {
+  const lo = Math.min(...curve);
+  const span = Math.max(...curve) - lo || 1;
+  const points = curve.length < 2 ? '0,9 100,9' : curve.map((v, i) => `${((i / (curve.length - 1)) * 100).toFixed(1)},${(16 - ((v - lo) / span) * 14).toFixed(1)}`).join(' ');
+  const tone = curve.length < 2 ? 'flat' : curve[curve.length - 1] >= curve[0] ? 'good' : 'bad';
+  return `<svg class="kpi-spark ${tone}" viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true"><polyline points="${points}" /></svg>`;
 }
 
 function radar(score) {
@@ -429,12 +424,12 @@ export function renderDashboard(el, broker, opts) {
 
   const views = {
     overview: `
-      <div class="wgrid">
-        ${widget('Net P&amp;L', money(s.net), cls(s.net), '', `${s.count} closed trade${s.count === 1 ? '' : 's'}, balance ${money(broker.balance)}`)}
-        ${widget('Trade win %', s.winRate.toFixed(1) + '%', '', ring([{ v: s.count ? s.winRate : 0, c: POS }, { v: s.count ? 100 - s.winRate : 100, c: s.count ? NEG : '#1e1e1e' }]), `<span class="pos">${Math.round((s.winRate / 100) * s.count)} won</span> <span class="neg">${s.count - Math.round((s.winRate / 100) * s.count)} lost</span>`)}
-        ${widget('Profit factor', pf, '', ring([{ v: s.gp, c: POS }, { v: s.gl, c: NEG }]), `gross ${money(s.gp)} / ${money(-s.gl)}`)}
-        ${widget('Day win %', s.dayWinPct.toFixed(1) + '%', '', ring([{ v: s.dayWinPct, c: POS }, { v: s.days ? 100 - s.dayWinPct : 100, c: s.days ? NEG : '#1e1e1e' }]), `${s.days} trading day${s.days === 1 ? '' : 's'}`)}
-        ${widget('Avg win / loss', s.payoff ? s.payoff.toFixed(2) : '0.00', '', '', `<div class="wl"><i class="pos" style="flex:${s.avgWin || 0.0001}"></i><i class="neg" style="flex:${-s.avgLoss || 0.0001}"></i></div><span class="pos">${money(s.avgWin)}</span> <span class="neg">${money(s.avgLoss)}</span>`)}
+      <div class="kpis">
+        ${kpi('Net P&amp;L', money(s.net), cls(s.net), spark(s.curve), `${s.count} closed trade${s.count === 1 ? '' : 's'}`, `Balance ${money(broker.balance)}`)}
+        ${kpi('Trade win rate', s.winRate.toFixed(1) + '%', '', share(Math.round((s.winRate / 100) * s.count), s.count - Math.round((s.winRate / 100) * s.count)), `${Math.round((s.winRate / 100) * s.count)} won`, `${s.count - Math.round((s.winRate / 100) * s.count)} lost`)}
+        ${kpi('Profit factor', pf, '', share(s.gp, s.gl), `${money(s.gp)} won`, `${money(s.gl)} lost`)}
+        ${kpi('Day win rate', s.dayWinPct.toFixed(1) + '%', '', share(s.dayWinPct, s.days ? 100 - s.dayWinPct : 0), `${s.days} trading day${s.days === 1 ? '' : 's'}`)}
+        ${kpi('Average win / loss', s.payoff ? s.payoff.toFixed(2) : '0.00', '', share(s.avgWin, -s.avgLoss), `${money(s.avgWin)} win`, `${money(s.avgLoss)} loss`)}
       </div>
       <div class="dx-grid two">
         <div class="dx-box"><h3>Equity curve<small>after each closed trade</small></h3>${equitySvg(s.curve, broker.startBalance)}${ddSvg(s.dd)}</div>
@@ -501,7 +496,7 @@ export function renderDashboard(el, broker, opts) {
   el.innerHTML = `
     <div class="dx">
       <aside class="dx-side" aria-label="Menu">
-        <div class="dx-brand"><img src="/mark.svg" alt="">ReplayArena</div>
+        ${window.__desktop ? '' : '<div class="dx-brand"><img src="/mark.svg" alt="">ReplayArena</div>'}
         ${profileCard(`Net P&amp;L <strong class="${cls(s.net)}">${money(s.net)}</strong>`, updateButton())}
         <div class="dx-navs">
           <i class="dx-ind" aria-hidden="true"></i>

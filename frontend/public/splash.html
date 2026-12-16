@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ReplayArena</title>
+<!-- A see-through window: only the ribbons and the name are drawn, over whatever is on the desktop. -->
+<style>
+@font-face { font-family: Geist; src: url(/geist.woff2); font-weight: 100 900; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+#splash { position: fixed; inset: 0; font-family: Geist, 'Segoe UI', system-ui, sans-serif; cursor: pointer; transition: opacity .55s ease, transform .55s ease; }
+#splash.gone { opacity: 0; transform: scale(1.05); pointer-events: none; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.logo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 18px; color: #fff; font-weight: 750; font-size: clamp(30px, 5.6vw, 66px); letter-spacing: -.03em; text-shadow: 0 2px 8px rgba(0, 14, 60, .75), 0 6px 34px rgba(0, 14, 60, .65); }
+.logo img { width: 1.9em; filter: brightness(0) invert(1) drop-shadow(0 2px 8px rgba(0, 14, 60, .75)); }
+.logo > * { opacity: 0; }
+.play .logo img { animation: in-mark .8s .8s cubic-bezier(.2, .8, .2, 1) forwards; }
+.play .logo span { animation: in .8s .98s cubic-bezier(.2, .8, .2, 1) forwards; }
+@keyframes in { from { opacity: 0; transform: translateY(16px); filter: blur(8px); } to { opacity: 1; } }
+@keyframes in-mark { from { opacity: 0; transform: translateY(16px) scale(.9); } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .logo > * { animation: none !important; opacity: 1 !important; } #splash { transition: opacity .3s; } #splash.gone { transform: none; } }
+</style>
+</head>
+<body>
+<div id="splash">
+  <canvas aria-hidden="true"></canvas>
+  <div class="logo" role="img" aria-label="ReplayArena"><img src="/mark.svg" alt=""><span>ReplayArena</span></div>
+</div>
+<script src="/splash.js"></script>
+</body>
+</html>

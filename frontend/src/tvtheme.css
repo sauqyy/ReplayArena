@@ -12,7 +12,6 @@
 }
 html, body { background: #000; }
 body { font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif; }
-::-webkit-scrollbar-thumb { background: #363a45; border-radius: 0; }
 
 #topbar, #tools, #side, #bottom, #chartwrap {
   background: #000; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 0; box-shadow: none; border: 0;

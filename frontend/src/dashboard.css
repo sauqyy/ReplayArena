@@ -136,17 +136,7 @@
 #dashboard .djournal { display: block; }
 #dashboard .jshotbox { min-height: 120px; }
 
-/* ---- v2 overview: widget row, score radar, calendar with weekly totals ---- */
-.wgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 14px; }
-.wg { background: var(--d-panel); border: 1px solid var(--d-rule); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.wg-body { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 1; }
-.wg-big { font-size: 26px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
-.wg-big.pos { color: var(--d-pos); } .wg-big.neg { color: var(--d-neg); }
-.wg .dx-sub { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.wl { display: flex; width: 100%; height: 6px; gap: 2px; border-radius: 3px; overflow: hidden; }
-.wl i { display: block; height: 100%; }
-.wl i.pos { background: var(--d-pos); } .wl i.neg { background: var(--d-neg); }
-.wg:has(.wl) .dx-sub { display: grid; grid-template-columns: 1fr 1fr; }
+/* ---- v2 overview: score radar, calendar with weekly totals ---- */
 .dx-radar { width: 100%; max-width: 340px; display: block; margin: 0 auto; }
 .dd { margin-top: 14px; border-top: 1px solid #1e1e1e; padding-top: 10px; }
 .dd .dx-label span { margin-left: 8px; color: #5a5e69; }
@@ -157,7 +147,6 @@
 .cal-w { min-height: 52px; padding: 6px 8px; display: flex; flex-direction: column; justify-content: center; gap: 1px; border-left: 1px solid var(--d-rule); }
 .cal-w b { font-size: 13px; font-weight: 600; } .cal-w span { color: #4d525c; }
 .cal-d { min-height: 52px; }
-@media (max-width: 1350px) { .wgrid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 1150px) { .dx-grid.two, .dx-grid.even { grid-template-columns: 1fr; } }
 
 /* =========== v3: soft, rounded, glowing =========== */
@@ -178,21 +167,13 @@
 #dashboard button.danger { background: transparent; }
 .dx-main { padding: 22px 26px 56px; }
 
-.dx-box, .wg, .dx-scard, #dashboard .jcard, .dx-strip {
+.dx-box, .dx-scard, #dashboard .jcard, .dx-strip {
   border: 1px solid rgba(255, 255, 255, 0.07); border-radius: var(--d-r);
   background: linear-gradient(155deg, rgba(27, 32, 42, 0.82), rgba(12, 14, 19, 0.88));
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .dx-box { padding: 22px 24px; }
 .dx-box h3 { font-size: 15px; letter-spacing: 0.1px; }
-.wg { padding: 20px 22px; position: relative; overflow: hidden; }
-.wg::after { content: ''; position: absolute; right: -40px; top: -40px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, rgba(91, 140, 255, 0.16), transparent 70%); pointer-events: none; }
-.wg-big { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; }
-.wg-body svg { filter: drop-shadow(0 0 8px rgba(8, 153, 129, 0.35)); }
-.wl { height: 8px; border-radius: 4px; }
-.wl i { border-radius: 4px; }
-.wl i.pos { background: linear-gradient(90deg, #08806c, #1fcfae); }
-.wl i.neg { background: linear-gradient(90deg, #ff5a68, #b8222f); }
 .dx-strip { gap: 0; overflow: hidden; }
 .dx-stat { background: transparent; }
 .dx-stat + .dx-stat { border-left: 1px solid rgba(255, 255, 255, 0.06); }
@@ -263,8 +244,6 @@
 /* ===== mobile: the top bar wraps into rows and scrolls with the page ===== */
 @media (max-width: 900px) {
   .dx-main { padding: 14px 10px 40px; }
-  .wgrid { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .wg { padding: 14px; }
   .wg-big { font-size: 24px; }
   .wg-body svg { width: 56px; height: 56px; }
   .dx-box { padding: 16px; }
@@ -438,3 +417,25 @@ body:not(.matches) #lobby.embedded, body:has(#dashboard.hidden) #lobby.embedded 
 #phone button { height: 36px; padding: 0 16px; border-radius: 10px; border: 1px solid #38405a; background: rgba(255, 255, 255, 0.05); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 #phone button.main { background: #e6c883; border-color: #e6c883; color: #191307; }
 #phone :focus-visible { outline: 2px solid #e6c883; outline-offset: 2px; }
+/* in the desktop app the name is in the title bar, so the sidebar starts with the player */
+.dx-who:first-child .dx-player { border-top: 0; }
+
+/* ---- headline numbers: one quiet strip divided by hairlines ---- */
+.dx-main { font-family: 'Dx Geist', system-ui, sans-serif; }
+.kpis { display: flex; flex-wrap: wrap; margin-bottom: 14px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; background: #0c0e13; }
+.kpi { flex: 1 1 200px; min-width: 0; display: grid; gap: 10px; align-content: start; padding: 18px 22px 16px; box-shadow: 1px 0 0 rgba(255, 255, 255, 0.07), 0 1px 0 rgba(255, 255, 255, 0.07); }
+.kpi-name { font-size: 12.5px; font-weight: 500; color: #8b90a0; }
+.kpi-value { font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: -0.025em; color: #fff; font-variant-numeric: tabular-nums; }
+.kpi-value.pos { color: #2fbf9b; }
+.kpi-value.neg { color: #ef6a72; }
+.kpi-bar { display: flex; gap: 3px; height: 4px; margin: 7px 0; border-radius: 2px; background: rgba(255, 255, 255, 0.07); }
+.kpi-bar i { flex-basis: 0; border-radius: 2px; }
+.kpi-bar .good { background: #2fae8f; }
+.kpi-bar .bad { background: #d9605a; }
+.kpi-spark { width: 100%; height: 18px; overflow: visible; }
+.kpi-spark polyline { fill: none; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.kpi-spark.flat polyline { stroke: rgba(255, 255, 255, 0.12); }
+.kpi-spark.good polyline { stroke: #2fae8f; }
+.kpi-spark.bad polyline { stroke: #d9605a; }
+.kpi-notes { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: #6c7388; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .kpi { flex-basis: 140px; padding: 14px; } .kpi-value { font-size: 24px; } }
