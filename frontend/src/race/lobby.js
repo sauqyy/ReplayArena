@@ -1,5 +1,6 @@
 // Race screens outside the chart: create or join, the waiting room, and the results.
 import './race.css';
+import { findLobby, publishLobby } from '../cloud.js';
 import { avatar, label, call, clock, COLORS, esc, money, post, signed, standings, tone } from './api.js';
 
 const SESSIONS = [
@@ -70,19 +71,31 @@ function setup(message = '') {
       <p class="lb-error" role="alert">${esc(message)}</p>
       <div class="ways">
         <section class="panel way"><h2>Create a lobby</h2><p>Set the rules, then send your friends the code.</p><button type="button" class="primary wide" id="new">Create lobby</button></section>
-        <section class="panel way"><h2>Join a lobby</h2><p>${server.app ? 'Paste the invite link your friend sent you.' : 'Enter the code your friend sent you.'}</p><form class="join"><input name="code" placeholder="${server.app ? 'Invite link' : 'Code'}" aria-label="Invite code or link" autocomplete="off" required><button>Join lobby</button></form></section>
+        <section class="panel way"><h2>Join a lobby</h2><p>${server.app ? 'Enter your friend’s code, or paste their invite link.' : 'Enter the code your friend sent you.'}</p><form class="join"><input name="code" placeholder="${server.app ? 'Code or link' : 'Code'}" aria-label="Invite code or link" autocomplete="off" required><button>Join lobby</button></form></section>
       </div>
     </div>`);
   $('#new').onclick = () => configure();
   $('.join').onsubmit = async (e) => {
     e.preventDefault();
     const text = e.target.elements.code.value.trim();
-    if (!/^https?:\/\//i.test(text)) return enter(text.toUpperCase());
-    // a friend's invite link opens their game; their computer is the server
-    if (!server.app) return void (location.href = text);
-    const r = await fetch('/api/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: text }) }).catch(() => null);
-    $('.lb-error').textContent = r?.ok ? '' : ((await r?.json().catch(() => null))?.detail ?? 'Could not open that link.');
+    const isLink = /^https?:\/\//i.test(text);
+    // a friend's computer serves their game, so their link opens it
+    if (!server.app) return isLink ? void (location.href = text) : enter(text.toUpperCase());
+    if (isLink) return visit(text);
+    const code = text.toUpperCase();
+    // not a lobby of this computer: ask where the code leads
+    if ((await fetch(`/api/lobby/${encodeURIComponent(code)}`).catch(() => null))?.status === 404) {
+      const link = await findLobby(code).catch(() => null);
+      if (link) return visit(link);
+    }
+    enter(code);
   };
+}
+
+async function visit(url) {
+  const r = await fetch('/api/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) }).catch(() => null);
+  const error = root.querySelector('.lb-error');
+  if (error) error.textContent = r?.ok ? '' : ((await r?.json().catch(() => null))?.detail ?? 'Could not open that game.');
 }
 
 // The rules of a new lobby.
@@ -213,6 +226,12 @@ function drawRoom(view, update) {
       </div>
       <aside class="panel"><h2>Lobby rules</h2>${rules(view.settings)}<div id="actions"></div><p class="lb-error" role="alert"></p></aside>
     </div>`);
+  // the host notes where this code leads, so a friend with the app can join with the code alone
+  if (online && server.app && view.players.some((p) => p.name === view.me && p.host)) {
+    publishLobby(code, link).then(() => {
+      $('.hint')?.append(' A friend with the app can also join with just the code.');
+    }).catch(() => {}); // the link above still works
+  }
   const fail = (e) => { $('.lb-error').textContent = e.message; };
   if ($('#host')) {
     $('#host').onclick = async (e) => {

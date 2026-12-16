@@ -186,3 +186,7 @@ export function disconnect() {
   session = null;
   problem = '';
 }
+
+// Lobby codes (supabase/lobby-codes.sql): the host notes where a code leads, so a friend can join with it.
+export const publishLobby = (code, link) => (session ? rest('rpc/publish_lobby', { method: 'POST', body: { p_code: code, p_link: link } }) : Promise.reject(new Error('not signed in')));
+export const findLobby = async (code) => (session ? rest('rpc/find_lobby', { method: 'POST', body: { p_code: code } }) : null);
