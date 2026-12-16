@@ -1,6 +1,7 @@
 // A temporary public address that leads to this computer, so friends outside the network can join.
 // Cloudflare first (cloudflared.exe, installed beside the app). Its free addresses sometimes never get
-// published, so when the address does not exist we use localhost.run instead, over Windows' own ssh.
+// published, so when the address does not exist we use Pinggy instead, over Windows' own ssh. A free
+// Pinggy link lasts 60 minutes; asking again after that opens a new one.
 use std::io::{BufRead, BufReader, Read};
 use std::net::ToSocketAddrs;
 use std::process::{Child, Command, Stdio};
@@ -24,7 +25,7 @@ fn tie_to_app(child: &Child) {
 }
 
 pub fn open(port: u16) -> Result<(Child, String), String> {
-    cloudflare(port).or_else(|_| localhost_run(port))
+    cloudflare(port).or_else(|_| pinggy(port))
 }
 
 fn forward(from: Option<impl Read + Send + 'static>, to: Sender<String>) {
@@ -104,32 +105,36 @@ fn cloudflare(port: u16) -> Result<(Child, String), String> {
     }
 }
 
-fn localhost_run(port: u16) -> Result<(Child, String), String> {
-    let program = std::env::var_os("SystemRoot")
-        .map(|root| std::path::Path::new(&root).join("System32").join("OpenSSH").join("ssh.exe"))
-        .filter(|path| path.exists())
-        .unwrap_or_else(|| "ssh".into());
-    let known = std::env::temp_dir().join("replayarena-localhost-run-hosts");
-    let mut command = Command::new(program);
+fn pinggy(port: u16) -> Result<(Child, String), String> {
+    let openssh = std::env::var_os("SystemRoot").map(|root| std::path::Path::new(&root).join("System32").join("OpenSSH"));
+    let tool = |name: &str| openssh.as_ref().map(|dir| dir.join(format!("{name}.exe"))).filter(|path| path.exists()).unwrap_or_else(|| name.into());
+    // Pinggy wants a key, any key: the app makes one of its own, so nothing of the person's is sent
+    let key = std::env::temp_dir().join("replayarena-link-key");
+    if !key.exists() {
+        let mut keygen = Command::new(tool("ssh-keygen"));
+        keygen.args(["-q", "-t", "ed25519", "-N", "", "-C", "replayarena", "-f"]).arg(&key).stdin(Stdio::null());
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(&mut keygen, 0x0800_0000);
+        keygen.status().map_err(|e| format!("Could not start the online link: {e}"))?;
+    }
+    let known = std::env::temp_dir().join("replayarena-pinggy-hosts");
+    let mut command = Command::new(tool("ssh"));
     command
-        // none of the person's own ssh settings or keys: the service needs no sign-in
-        .args(["-F", "NUL", "-T"])
-        .args(["-o", "StrictHostKeyChecking=accept-new"])
+        // none of the person's own ssh settings or keys, and never a password prompt
+        .args(["-F", "NUL", "-T", "-p", "443"])
+        .args(["-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new"])
         .arg("-o")
         .arg(format!("UserKnownHostsFile=\"{}\"", known.display()))
-        .args(["-o", "PubkeyAuthentication=no", "-o", "IdentitiesOnly=yes", "-o", "IdentityFile=none"])
+        .args(["-o", "IdentitiesOnly=yes"])
+        .arg("-i")
+        .arg(&key)
         .args(["-o", "ServerAliveInterval=30", "-o", "ExitOnForwardFailure=yes"])
-        .args(["-R", &format!("80:127.0.0.1:{port}"), "nokey@localhost.run"]);
+        .args([&format!("-R0:127.0.0.1:{port}"), "replayarena@free.pinggy.io"]);
     let (child, lines) = run(command)?;
     let url = address(
         &lines,
         30,
-        |line| {
-            line.split_once("tunneled with tls termination, ")
-                .and_then(|(_, rest)| rest.split_whitespace().next())
-                .filter(|w| w.starts_with("https://"))
-                .map(str::to_owned)
-        },
+        |line| line.split_whitespace().find(|w| w.starts_with("https://") && w.ends_with(".pinggy-free.link")).map(str::to_owned),
         |_| true,
     );
     match url {

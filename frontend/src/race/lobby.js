@@ -193,7 +193,7 @@ function drawRoom(view, update) {
   const { online } = server;
   const link = online ? `${online.url}/?lobby=${code}&key=${online.key}` : `${location.origin}${location.pathname}?lobby=${code}`;
   const offline = server.app && !online;
-  const hint = online ? 'Send this link to your friends. It works until you close the app, and anyone who has it can join.'
+  const hint = online ? `Send this link to your friends. ${online.url.includes('pinggy') ? 'It works for 60 minutes. They press “Enter site” on the first page.' : 'It works until you close the app.'} Anyone who has it can join.`
     : offline ? 'Press Play online to get a link your friends can open from anywhere.'
       : server.guest ? 'You are in. The host starts the game.'
         : /^(localhost|127\.)/.test(location.hostname) ? 'This link only works on this computer. Open the app by your computer’s network address to invite others.' : esc(link);

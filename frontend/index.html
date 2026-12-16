@@ -7,6 +7,52 @@
     <link rel="icon" href="/mark.svg" type="image/svg+xml">
   </head>
   <body>
+    <!-- Shown from the first byte: over an online link the app takes a while to arrive. -->
+    <div id="loading" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <style>
+        #loading { position: fixed; inset: 0; z-index: 10000; display: grid; place-content: center; justify-items: center; gap: 14px; background: #07090f; color: #e8eaf0; font: 500 13px/1 Geist, 'Segoe UI', system-ui, sans-serif; transition: opacity .25s; }
+        #loading.off { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+        #loading img { width: 56px; }
+        #loading b { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+        #loading .track { width: min(260px, 70vw); height: 4px; overflow: hidden; border-radius: 4px; background: rgba(255, 255, 255, .1); }
+        #loading .fill { width: 100%; height: 100%; border-radius: 4px; background: #e6c883; transform: scaleX(0); transform-origin: left; transition: transform .2s linear; }
+        #loading small { color: #8b90a0; font-size: 12px; }
+      </style>
+      <img src="/mark.svg" alt="">
+      <b>0%</b>
+      <div class="track"><div class="fill"></div></div>
+      <small>Loading ReplayArena</small>
+    </div>
+    <script>
+      // The percentage follows the steps of starting up, and creeps within a step so a slow one still moves.
+      (() => {
+        const box = document.getElementById('loading');
+        let value = 0, target = 20, timer = 0;
+        const draw = () => {
+          const shown = Math.floor(value);
+          box.querySelector('b').textContent = shown + '%';
+          box.querySelector('.fill').style.transform = `scaleX(${value / 100})`;
+          box.setAttribute('aria-valuenow', shown);
+        };
+        const run = () => { clearInterval(timer); timer = setInterval(() => { value += (target - value) * 0.035; draw(); }, 100); };
+        window.__load = {
+          to(next) {
+            if (box.classList.contains('off')) { value = 0; box.classList.remove('off'); run(); }
+            value = Math.max(value, target === next ? value : Math.min(target, next) * 0.8);
+            target = next;
+            draw();
+          },
+          done() {
+            if (box.classList.contains('off')) return;
+            clearInterval(timer);
+            value = 100;
+            draw();
+            box.classList.add('off');
+          },
+        };
+        run();
+      })();
+    </script>
     <div id="app">
       <header id="topbar">
         <span class="logo">ReplayArena</span>

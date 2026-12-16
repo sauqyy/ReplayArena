@@ -185,7 +185,7 @@ pub fn is_local(public: &Option<Extension<Public>>, peer: SocketAddr, headers: &
 
 async fn config(State(state): State<Shared>, public: Option<Extension<Public>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap) -> Response {
     let app = is_local(&public, peer, &headers);
-    let online = state.online.lock().unwrap().as_ref().filter(|_| app).map(|o| json!({ "url": o.url, "key": o.key }));
+    let online = state.online.lock().unwrap().as_mut().and_then(|o| (app && matches!(o.tunnel.try_wait(), Ok(None))).then(|| json!({ "url": o.url, "key": o.key })));
     let phone = public.is_some() && state.accounts.phone_of(&headers).is_some();
     Json(json!({ "invite": false, "app": app, "guest": public.is_some() && !phone, "online": online })).into_response()
 }

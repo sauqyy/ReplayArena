@@ -1015,13 +1015,22 @@ async function main() {
   $('goto').value = new Date(t * 1000).toISOString().slice(0, 16);
   renderTfs();
   sim.nowT = t;
-  if (!RACE) showDashboard(); // home screen first; data loads behind it
-  else t = setupRace.rules({ broker, plan, saved: s, t, fillRulesForm });
+  if (!RACE) {
+    showDashboard(); // home screen first; data loads behind it
+    window.__load?.done();
+  } else {
+    window.__load?.to(97); // a race starts on the chart, so wait for its prices
+    t = setupRace.rules({ broker, plan, saved: s, t, fillRulesForm });
+  }
   await startAt(t);
+  window.__load?.done();
   Draw.restore();
   Draw.setTimeframe(TF[tfKey]);
   if (RACE) setupRace.begin({ broker, chart, pause, afterTrade, sim, toast });
 }
-main().catch((e) => toast(String(e)));
+main().catch((e) => {
+  window.__load?.done();
+  toast(String(e));
+});
 window.__nq = { chart, broker, sim, startAt, advance, Draw, openSettings };
 // debugging handle
