@@ -126,6 +126,7 @@ fn router(state: Shared) -> Router {
     Router::new()
         .route("/api/config", get(config))
         .route("/api/online", post(online))
+        .route("/api/phone", post(phone_start).delete(phone_stop))
         .route("/api/update", get(update::check).post(update::install))
         .route("/api/update/progress", get(update::progress))
         .route("/api/meta", get(meta))
@@ -147,7 +148,14 @@ async fn require_login(State(state): State<Shared>, request: Request, next: Next
         return next.run(request).await;
     }
     if request.extensions().get::<Public>().is_some() {
-        if !["/api/config", "/api/guest", "/api/me", "/api/logout"].contains(&path) {
+        let open = ["/api/config", "/api/guest", "/api/me", "/api/logout", "/api/phone-login"].contains(&path);
+        if !open && state.accounts.phone_of(request.headers()).is_some() {
+            // the owner's phone: the backtester and its saves, nothing that manages the computer
+            let reads = request.method() == axum::http::Method::GET && ["/api/profile", "/api/profile/picture"].contains(&path);
+            if !reads && !["/api/meta", "/api/bars", "/api/base", "/api/progress"].contains(&path) {
+                return Fail::new(StatusCode::FORBIDDEN, "Do this on your computer").into_response();
+            }
+        } else if !open {
             let Some(guest) = state.accounts.guest_of(request.headers()) else {
                 return Fail::new(StatusCode::UNAUTHORIZED, "not signed in").into_response();
             };
@@ -175,7 +183,8 @@ pub fn is_local(public: &Option<Extension<Public>>, peer: SocketAddr, headers: &
 async fn config(State(state): State<Shared>, public: Option<Extension<Public>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap) -> Response {
     let app = is_local(&public, peer, &headers);
     let online = state.online.lock().unwrap().as_ref().filter(|_| app).map(|o| json!({ "url": o.url, "key": o.key }));
-    Json(json!({ "invite": false, "app": app, "guest": public.is_some(), "online": online })).into_response()
+    let phone = public.is_some() && state.accounts.phone_of(&headers).is_some();
+    Json(json!({ "invite": false, "app": app, "guest": public.is_some() && !phone, "online": online })).into_response()
 }
 
 /// Gets a public address, so friends anywhere can join a lobby.
@@ -183,19 +192,44 @@ async fn online(State(state): State<Shared>, public: Option<Extension<Public>>, 
     if !is_local(&public, peer, &headers) {
         return Err(Fail::new(StatusCode::FORBIDDEN, "Only the computer running the app can do this"));
     }
+    let (url, key) = ensure_online(&state).await?;
+    Ok(Json(json!({ "url": url, "key": key })).into_response())
+}
+
+/// A private link for the owner's own phone: it opens the backtester signed in as them.
+async fn phone_start(State(state): State<Shared>, public: Option<Extension<Public>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap) -> Result<Response, Fail> {
+    if !is_local(&public, peer, &headers) {
+        return Err(Fail::new(StatusCode::FORBIDDEN, "Only the computer running the app can do this"));
+    }
+    let name = state.accounts.user_of(&headers).ok_or_else(|| Fail::new(StatusCode::UNAUTHORIZED, "not signed in"))?;
+    let (url, _) = ensure_online(&state).await?;
+    let key = state.accounts.start_phone(&name);
+    Ok(Json(json!({ "link": format!("{url}/?phone={key}") })).into_response())
+}
+
+async fn phone_stop(State(state): State<Shared>, public: Option<Extension<Public>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap) -> Result<Response, Fail> {
+    if !is_local(&public, peer, &headers) {
+        return Err(Fail::new(StatusCode::FORBIDDEN, "Only the computer running the app can do this"));
+    }
+    state.accounts.stop_phone();
+    Ok(Json(json!({})).into_response())
+}
+
+/// The public address and invite key, opening the tunnel if it is not running.
+async fn ensure_online(state: &Shared) -> Result<(String, String), Fail> {
     let _one_at_a_time = state.opening.lock().await;
     if let Some(o) = state.online.lock().unwrap().as_mut() {
         if matches!(o.tunnel.try_wait(), Ok(None)) {
-            return Ok(Json(json!({ "url": o.url, "key": o.key })).into_response());
+            return Ok((o.url.clone(), o.key.clone()));
         }
     }
     let (child, url) = tauri::async_runtime::spawn_blocking(|| tunnel::open(GUEST_PORT))
         .await?
         .map_err(|e| Fail::new(StatusCode::BAD_GATEWAY, e))?;
     let key: String = rand::random::<[u8; 12]>().iter().map(|b| format!("{b:02x}")).collect();
-    let reply = json!({ "url": url, "key": key });
+    let reply = (url.clone(), key.clone());
     *state.online.lock().unwrap() = Some(Online { url, key, tunnel: child });
-    Ok(Json(reply).into_response())
+    Ok(reply)
 }
 
 async fn meta(State(s): State<Shared>) -> Response {

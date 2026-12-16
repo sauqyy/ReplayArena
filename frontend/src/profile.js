@@ -19,7 +19,8 @@ export function profileCard(line, update) {
   return `<div class="dx-who">
     <button type="button" class="dx-player" data-pop="who" aria-expanded="false">${face(profile?.picture, shownName())}<span><b>${esc(shownName())}</b><small>${line}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></button>
     <div class="dx-pop" id="pop-who" hidden>
-      <button type="button" id="d-profile" ${profile ? '' : 'disabled'}>Edit profile</button>
+      <button type="button" id="d-profile" ${profile && !window.__phone ? '' : 'disabled'}>Edit profile</button>
+      ${window.__desktop ? '<button type="button" id="d-phone">Play on your phone</button>' : ''}
       ${update}
       <button type="button" id="d-logout">Log out</button>
     </div>
@@ -29,6 +30,8 @@ export function profileCard(line, update) {
 export function wireProfile(el, redraw) {
   const out = el.querySelector('#d-logout');
   if (out) out.onclick = () => window.__account.logout();
+  const phone = el.querySelector('#d-phone');
+  if (phone) phone.onclick = () => import('./phone.js').then((m) => m.openPhone());
   const open = el.querySelector('#d-profile');
   if (open) open.onclick = () => edit(redraw);
 }

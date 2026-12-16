@@ -72,6 +72,13 @@ export async function prepare(name) {
 
   if (owner === name) {
     dirty = pending; // unsent changes made here win over the server's copy
+    // what the server has that this window doesn't was played on the owner's phone: it has to reach the cloud too
+    const fromPhone = [...new Set([...Object.keys(remote), ...localKeys()])].filter((k) => !pending.has(k) && (remote[k] ?? null) !== get(k));
+    const account = JSON.parse(get(`nqx-cloud:${name}`) || 'null');
+    if (account && fromPhone.length) {
+      account.dirty = [...new Set([...(account.dirty ?? []), ...fromPhone])];
+      set.call(localStorage, `nqx-cloud:${name}`, JSON.stringify(account));
+    }
   } else if (owner) {
     if (pending.size) stash(owner);
     localKeys().forEach((k) => del.call(localStorage, k));

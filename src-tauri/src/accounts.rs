@@ -41,6 +41,9 @@ pub struct Store {
     write: Mutex<()>,
     fails: Mutex<HashMap<IpAddr, Vec<Instant>>>,
     guests: Mutex<HashMap<String, Guest>>, // by token hash; forgotten when the app closes
+    // the owner playing from their phone: the secret in the link, and the sign-ins made with it
+    phone_key: Mutex<Option<(String, String)>>,  // (secret, user name)
+    phones: Mutex<HashMap<String, String>>,      // token hash -> user name
 }
 
 /// A friend who joined with a nickname and an invite link.
@@ -87,7 +90,7 @@ impl Store {
              create table if not exists profiles (name text primary key collate nocase, display text, picture blob, mime text, rev integer not null default 0);",
         )
         .map_err(|e| e.to_string())?;
-        Ok(Store { db: Mutex::new(db), saves, write: Mutex::new(()), fails: Mutex::new(HashMap::new()), guests: Mutex::new(HashMap::new()) })
+        Ok(Store { db: Mutex::new(db), saves, write: Mutex::new(()), fails: Mutex::new(HashMap::new()), guests: Mutex::new(HashMap::new()), phone_key: Mutex::new(None), phones: Mutex::new(HashMap::new()) })
     }
 
     pub fn guest_of(&self, headers: &HeaderMap) -> Option<Guest> {
@@ -102,10 +105,32 @@ impl Store {
         format!("{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict")
     }
 
+    /// The user whose phone this is, if it signed in with the phone link.
+    pub fn phone_of(&self, headers: &HeaderMap) -> Option<String> {
+        let token = token_of(headers)?;
+        self.phones.lock().unwrap().get(&hex(&Sha256::digest(token.as_bytes()))).cloned()
+    }
+
+    /// Makes a new secret for `name`'s phone link. Phones that used an earlier one are signed out.
+    pub fn start_phone(&self, name: &str) -> String {
+        let key = hex(&rand::random::<[u8; 32]>());
+        self.stop_phone();
+        *self.phone_key.lock().unwrap() = Some((key.clone(), name.into()));
+        key
+    }
+
+    pub fn stop_phone(&self) {
+        *self.phone_key.lock().unwrap() = None;
+        self.phones.lock().unwrap().clear();
+    }
+
     /// The name of the signed-in user or guest, or None.
     pub fn user_of(&self, headers: &HeaderMap) -> Option<String> {
         if let Some(guest) = self.guest_of(headers) {
             return Some(guest.name);
+        }
+        if let Some(name) = self.phone_of(headers) {
+            return Some(name);
         }
         let token = token_of(headers)?;
         self.db
@@ -219,8 +244,9 @@ struct Login {
 async fn me(State(s): State<Shared>, headers: HeaderMap) -> Result<Response, Fail> {
     let name = s.accounts.user_of(&headers).ok_or_else(|| Fail::new(StatusCode::UNAUTHORIZED, "not signed in"))?;
     let guest = s.accounts.guest_of(&headers).map(|g| g.code);
-    let cloud = guest.is_none() && s.accounts.is_cloud(&name);
-    Ok(Json(json!({ "name": name, "guest": guest, "cloud": cloud })).into_response())
+    let phone = s.accounts.phone_of(&headers).is_some();
+    let cloud = guest.is_none() && !phone && s.accounts.is_cloud(&name);
+    Ok(Json(json!({ "name": name, "guest": guest, "cloud": cloud, "phone": phone })).into_response())
 }
 
 /// A user name of this computer made from anything: letters, numbers, dot, dash and underscore.
@@ -313,10 +339,28 @@ async fn logout(State(s): State<Shared>, headers: HeaderMap) -> Result<Response,
     if let Some(token) = token_of(&headers) {
         let hashed = hex(&Sha256::digest(token.as_bytes()));
         s.accounts.guests.lock().unwrap().remove(&hashed);
+        s.accounts.phones.lock().unwrap().remove(&hashed);
         s.accounts.db.lock().unwrap().execute("delete from tokens where hash = ?1", [hashed])?;
     }
     let cookie = format!("{COOKIE}=; Path=/; Max-Age=0");
     Ok(([(header::SET_COOKIE, cookie)], Json(json!({}))).into_response())
+}
+
+#[derive(Deserialize)]
+struct PhoneLogin {
+    key: String,
+}
+
+/// Signs a phone in as the owner of the computer, if it has the secret from the current phone link.
+async fn phone_login(State(s): State<Shared>, Json(body): Json<PhoneLogin>) -> Result<Response, Fail> {
+    let name = match s.accounts.phone_key.lock().unwrap().as_ref() {
+        Some((key, name)) if same(key.as_bytes(), body.key.as_bytes()) => name.clone(),
+        _ => return Err(Fail::new(StatusCode::UNAUTHORIZED, "That phone link no longer works")),
+    };
+    let token = hex(&rand::random::<[u8; 32]>());
+    s.accounts.phones.lock().unwrap().insert(hex(&Sha256::digest(token.as_bytes())), name.clone());
+    let cookie = format!("{COOKIE}={token}; Path=/; Max-Age=86400; HttpOnly; SameSite=Strict");
+    Ok(([(header::SET_COOKIE, cookie)], Json(json!({ "name": name }))).into_response())
 }
 
 #[derive(Deserialize)]
@@ -438,5 +482,6 @@ pub fn routes() -> Router<Shared> {
         .route("/api/login", post(login))
         .route("/api/cloud-login", post(cloud_login))
         .route("/api/logout", post(logout))
+        .route("/api/phone-login", post(phone_login))
         .route("/api/progress", get(read_progress).post(write_progress))
 }

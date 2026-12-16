@@ -506,7 +506,7 @@ export function renderDashboard(el, broker, opts) {
         <div class="dx-navs">
           <i class="dx-ind" aria-hidden="true"></i>
           <nav aria-label="Backtest">${NAV.map(([id, label, path]) => navButton(id, label, path)).join('')}</nav>
-          <nav aria-label="Multiplayer">${navButton('matches', 'Matches', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .700 3.200 2.500 3.500 5.200"/>')}</nav>
+          ${window.__phone ? '' : `<nav aria-label="Multiplayer">${navButton('matches', 'Matches', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .700 3.200 2.500 3.500 5.200"/>')}</nav>`}
         </div>
         <div class="dx-dock">
           <div class="dx-pop" id="pop-setup" role="group" aria-label="Session setup" hidden>
