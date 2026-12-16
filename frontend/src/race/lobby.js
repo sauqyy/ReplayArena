@@ -70,16 +70,18 @@ function setup(message = '') {
       <p class="lb-error" role="alert">${esc(message)}</p>
       <div class="ways">
         <section class="panel way"><h2>Create a lobby</h2><p>Set the rules, then send your friends the code.</p><button type="button" class="primary wide" id="new">Create lobby</button></section>
-        <section class="panel way"><h2>Join a lobby</h2><p>Enter the code your friend sent you.</p><form class="join"><input name="code" placeholder="${server.app ? 'Code or link' : 'Code'}" aria-label="Invite code or link" autocomplete="off" required><button>Join lobby</button></form></section>
+        <section class="panel way"><h2>Join a lobby</h2><p>${server.app ? 'Paste the invite link your friend sent you.' : 'Enter the code your friend sent you.'}</p><form class="join"><input name="code" placeholder="${server.app ? 'Invite link' : 'Code'}" aria-label="Invite code or link" autocomplete="off" required><button>Join lobby</button></form></section>
       </div>
     </div>`);
   $('#new').onclick = () => configure();
-  $('.join').onsubmit = (e) => {
+  $('.join').onsubmit = async (e) => {
     e.preventDefault();
     const text = e.target.elements.code.value.trim();
+    if (!/^https?:\/\//i.test(text)) return enter(text.toUpperCase());
     // a friend's invite link opens their game; their computer is the server
-    if (/^https?:\/\//i.test(text)) location.href = text;
-    else enter(text.toUpperCase());
+    if (!server.app) return void (location.href = text);
+    const r = await fetch('/api/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: text }) }).catch(() => null);
+    $('.lb-error').textContent = r?.ok ? '' : ((await r?.json().catch(() => null))?.detail ?? 'Could not open that link.');
   };
 }
 

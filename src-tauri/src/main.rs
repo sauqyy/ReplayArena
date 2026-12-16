@@ -79,6 +79,13 @@ fn start(app: tauri::AppHandle) -> Result<(), String> {
         .visible(false)
         .build()
         .map_err(|e| e.to_string())?;
+    // closing the app's window closes a friend's game too
+    let handle = app.clone();
+    main.on_window_event(move |event| {
+        if let tauri::WindowEvent::Destroyed = event {
+            handle.exit(0);
+        }
+    });
     if splash(&app, page("splash.html")?).is_err() {
         let _ = main.show(); // no animation is better than no app
     }

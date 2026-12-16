@@ -16,6 +16,7 @@ use serde::Deserialize;
 use serde_json::json;
 use tokio::net::TcpListener;
 
+use tauri::Manager;
 use tower_http::compression::CompressionLayer;
 
 use crate::{accounts, lobbies, tunnel, update};
@@ -129,6 +130,7 @@ fn router(state: Shared) -> Router {
     Router::new()
         .route("/api/config", get(config))
         .route("/api/online", post(online))
+        .route("/api/visit", post(visit))
         .route("/api/phone", post(phone_start).delete(phone_stop))
         .route("/api/update", get(update::check).post(update::install))
         .route("/api/update/progress", get(update::progress))
@@ -197,6 +199,43 @@ async fn online(State(state): State<Shared>, public: Option<Extension<Public>>, 
     }
     let (url, key) = ensure_online(&state).await?;
     Ok(Json(json!({ "url": url, "key": key })).into_response())
+}
+
+/// Is this another player's invite link? Only the link services the app itself uses are opened.
+fn invite_link(text: &str) -> Option<tauri::Url> {
+    let url = tauri::Url::parse(text.trim()).ok()?;
+    let host = url.host_str()?;
+    let known = [".trycloudflare.com", ".pinggy-free.link", ".lhr.life"].iter().any(|end| host.ends_with(end));
+    let has = |name: &str| url.query_pairs().any(|(k, v)| k == name && !v.is_empty());
+    (url.scheme() == "https" && known && has("lobby") && has("key")).then_some(url)
+}
+
+#[derive(Deserialize)]
+struct Visit {
+    url: String,
+}
+
+/// Joins a friend's game: their computer serves the page, so it gets a window of its own. A frame
+/// inside our window would not be allowed to keep the sign-in. That window can't control the app.
+async fn visit(State(state): State<Shared>, public: Option<Extension<Public>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Json(body): Json<Visit>) -> Result<Response, Fail> {
+    if !is_local(&public, peer, &headers) {
+        return Err(Fail::new(StatusCode::FORBIDDEN, "Only the computer running the app can do this"));
+    }
+    let url = invite_link(&body.url).ok_or_else(|| Fail::new(StatusCode::BAD_REQUEST, "That is not a ReplayArena invite link. Paste the whole link your friend sent."))?;
+    let failed = |e: tauri::Error| Fail::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Could not open the window: {e}"));
+    if let Some(window) = state.app.get_webview_window("friend") {
+        window.navigate(url).map_err(failed)?;
+        let _ = window.unminimize();
+        window.set_focus().map_err(failed)?;
+    } else {
+        tauri::WebviewWindowBuilder::new(&state.app, "friend", tauri::WebviewUrl::External(url))
+            .title("ReplayArena: friend's game")
+            .inner_size(1280.0, 820.0)
+            .center()
+            .build()
+            .map_err(failed)?;
+    }
+    Ok(Json(json!({})).into_response())
 }
 
 /// A private link for the owner's own phone: it opens the backtester signed in as them.
@@ -327,5 +366,17 @@ async fn static_files(uri: Uri) -> Response {
     match Web::get(path) {
         Some(file) => ([(header::CONTENT_TYPE, mime_guess::from_path(path).first_or_octet_stream().to_string())], file.data).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn only_invite_links_are_opened() {
+        assert!(super::invite_link("https://a-b.run.pinggy-free.link/?lobby=ABC123&key=ff").is_some());
+        assert!(super::invite_link("https://x.trycloudflare.com/?lobby=ABC123&key=ff").is_some());
+        for bad in ["http://x.trycloudflare.com/?lobby=A&key=b", "https://example.com/?lobby=A&key=b", "https://x.trycloudflare.com/", "ABC123"] {
+            assert!(super::invite_link(bad).is_none(), "{bad}");
+        }
     }
 }
