@@ -16,6 +16,8 @@ use serde::Deserialize;
 use serde_json::json;
 use tokio::net::TcpListener;
 
+use tower_http::compression::CompressionLayer;
+
 use crate::{accounts, lobbies, tunnel, update};
 
 const LOCAL_PORT: u16 = 47800;
@@ -111,7 +113,8 @@ pub async fn start(app: tauri::AppHandle, data: &Path, home: &Path) -> Result<(S
     let own = bind(LOCAL_PORT).await?;
     let guests = bind(GUEST_PORT).await?;
     serve(own, router(state.clone()));
-    serve(guests, router(state.clone()).layer(Extension(Public)));
+    // friends get the price data compressed (about a sixth of the size); this computer has no use for that
+    serve(guests, router(state.clone()).layer(Extension(Public)).layer(CompressionLayer::new()));
     Ok((format!("http://127.0.0.1:{LOCAL_PORT}/"), state))
 }
 
