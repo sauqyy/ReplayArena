@@ -201,6 +201,9 @@ async fn online(State(state): State<Shared>, public: Option<Extension<Public>>, 
     Ok(Json(json!({ "url": url, "key": key })).into_response())
 }
 
+/// The pages are drawn a size too big for a desktop screen, so the app shows them smaller.
+pub const UI_ZOOM: f64 = 0.85;
+
 /// Is this another player's invite link? Only the link services the app itself uses are opened.
 fn invite_link(text: &str) -> Option<tauri::Url> {
     let url = tauri::Url::parse(text.trim()).ok()?;
@@ -233,6 +236,8 @@ async fn visit(State(state): State<Shared>, public: Option<Extension<Public>>, C
             .inner_size(1280.0, 820.0)
             .center()
             .build()
+            .map_err(failed)?
+            .set_zoom(UI_ZOOM)
             .map_err(failed)?;
     }
     Ok(Json(json!({})).into_response())

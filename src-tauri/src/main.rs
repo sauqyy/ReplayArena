@@ -79,6 +79,7 @@ fn start(app: tauri::AppHandle) -> Result<(), String> {
         .visible(false)
         .build()
         .map_err(|e| e.to_string())?;
+    let _ = main.set_zoom(server::UI_ZOOM);
     // closing the app's window closes a friend's game too
     let handle = app.clone();
     main.on_window_event(move |event| {
