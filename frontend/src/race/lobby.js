@@ -155,6 +155,11 @@ function configure() {
   $('#date').onchange = (e) => { cfg.date = e.target.value || null; paint(); };
   $('#create').onclick = async () => {
     try {
+      // a new lobby gets a new link: the old one is closed
+      if (server.app && server.online) {
+        await fetch('/api/online', { method: 'DELETE' }).catch(() => {});
+        server.online = null;
+      }
       enter((await post('', cfg)).code);
     } catch (e) {
       $('.lb-error').textContent = e.message;

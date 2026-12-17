@@ -129,7 +129,7 @@ fn serve(listener: TcpListener, app: Router) {
 fn router(state: Shared) -> Router {
     Router::new()
         .route("/api/config", get(config))
-        .route("/api/online", post(online))
+        .route("/api/online", post(online).delete(offline))
         .route("/api/visit", post(visit))
         .route("/api/phone", post(phone_start).delete(phone_stop))
         .route("/api/update", get(update::check).post(update::install))
@@ -240,6 +240,16 @@ async fn visit(State(state): State<Shared>, public: Option<Extension<Public>>, C
             .set_zoom(UI_ZOOM)
             .map_err(failed)?;
     }
+    Ok(Json(json!({})).into_response())
+}
+
+/// Closes the public address, so that the next lobby gets a new link.
+async fn offline(State(state): State<Shared>, public: Option<Extension<Public>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap) -> Result<Response, Fail> {
+    if !is_local(&public, peer, &headers) {
+        return Err(Fail::new(StatusCode::FORBIDDEN, "Only the computer running the app can do this"));
+    }
+    let _one_at_a_time = state.opening.lock().await;
+    state.close_tunnel();
     Ok(Json(json!({})).into_response())
 }
 
