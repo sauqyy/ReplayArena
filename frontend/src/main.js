@@ -1,3 +1,4 @@
+import './gpucanvas.js'; // before the chart makes its canvases
 import { init, registerIndicator } from 'klinecharts';
 import './style.css';
 import './tv.css';
