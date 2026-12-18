@@ -173,3 +173,31 @@
 .tvpop select, .tvpop input, .tvpop button, .tvfloat button, .tvfloat input,
 .tvbtn, .tvbtn * { transition: none !important; transform: none !important; animation: none !important; }
 .tvpop.tvcolorpop { z-index: 300; } /* above the settings modal (z 200) so pickers opened from it are not hidden behind it */
+
+/* custom colour picker */
+.tvcolor .swcustom { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tvcolor .swrow.saved { margin: 0; flex-wrap: wrap; }
+.tvcolor .cpick { margin-top: 10px; }
+.tvcolor .cpick[hidden] { display: none; }
+.tvcolor .cp-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.tvcolor .cp-prev { flex: none; width: 26px; height: 26px; border-radius: 4px; border: 1px solid #4a4a4a; }
+.tvcolor .cp-hex { flex: 1; min-width: 0; width: auto; height: 28px; }
+.tvcolor .cp-add { height: 28px; padding: 0 12px; background: #fff; color: #111; border-radius: 6px; font-weight: 600; }
+.tvcolor .cp-body { display: flex; gap: 10px; }
+.tvcolor .cp-area, .tvcolor .cp-hue { position: relative; height: 150px; border-radius: 3px; touch-action: none; cursor: crosshair; }
+.tvcolor .cp-area { flex: 1; }
+.tvcolor .cp-hue { flex: none; width: 14px; background: linear-gradient(to bottom, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+.tvcolor .cp-thumb { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 2px #000; pointer-events: none; }
+.tvcolor .cp-mark { position: absolute; left: -2px; right: -2px; height: 6px; margin-top: -3px; border: 2px solid #fff; border-radius: 3px; box-shadow: 0 0 2px #000; pointer-events: none; }
+
+/* fib settings */
+.tvdialog.fib { width: 520px; }
+.tvdialog.fib .dbody { overflow-x: hidden; }
+.fibgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 16px; margin: 10px 0 14px; }
+.fibcell { display: flex; align-items: center; gap: 8px; }
+.fibcell .tvin { flex: 1; min-width: 0; width: auto; }
+.fibcell .tvin:disabled { opacity: .45; }
+.fibcell .tvswatch { width: 32px; flex: none; }
+.fibcell .tvchk { flex: none; }
+.tvswatch.two { background: linear-gradient(135deg, #089981 50%, #f23645 50%) !important; }
+.fibop { width: 150px; accent-color: var(--tv-blue); }

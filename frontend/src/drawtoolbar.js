@@ -379,16 +379,77 @@ const mix = (hex, to, t) => {
 };
 const GRAYS = ['#ffffff', '#dbdbdb', '#b2b5be', '#9598a1', '#787b86', '#5d606b', '#434651', '#2a2e39', '#1e222d', '#000000'];
 const HUES = ['#f23645', '#ff9800', '#ffeb3b', '#4caf50', '#089981', '#00bcd4', '#2962ff', '#673ab7', '#9c27b0', '#e91e63'];
+const CUSTOM_KEY = 'nq-replay-custom-colors';
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+function hsvToHex(h, s, v) {
+  const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return `#${[f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('')}`;
+}
+function hexToHsv(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((x) => x / 255);
+  const mx = Math.max(r, g, b);
+  const d = mx - Math.min(r, g, b);
+  let hue = 0;
+  if (d) hue = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: hue * 60, s: mx ? d / mx : 0, v: mx };
+}
+const validHex = (x) => /^#[0-9a-f]{6}$/i.test(x);
 function colorPicker(anchor, value, onChange, opacity) {
   const box = h('div', { class: 'tvcolor' });
-  const swatch = (c) => h('button', { class: `sw${c.toLowerCase() === String(value).toLowerCase() ? ' on' : ''}`, style: `background:${c}`, onclick: (e) => { value = c; onChange({ color: c }); box.querySelectorAll('.sw').forEach((s) => s.classList.remove('on')); e.currentTarget.classList.add('on'); } });
+  const swatch = (c) => h('button', { class: `sw${c.toLowerCase() === String(value).toLowerCase() ? ' on' : ''}`, style: `background:${c}`, onclick: (e) => { value = c; onChange({ color: c }); box.querySelectorAll('.sw').forEach((x) => x.classList.remove('on')); e.currentTarget.classList.add('on'); } });
   const row = (cols) => h('div', { class: 'swrow' }, cols.map(swatch));
   box.append(row(GRAYS));
   [0.8, 0.6, 0.4, 0.2, 0].forEach((t) => box.append(row(HUES.map((c) => (t ? mix(c, 255, t) : c)))));
   box.append(row(HUES.map((c) => mix(c, 0, 0.35))));
-  const custom = h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(value) ? value : '#2962ff', class: 'hid' });
-  custom.oninput = () => { value = custom.value; onChange({ color: custom.value }); };
-  box.append(h('div', { class: 'swcustom' }, h('button', { class: 'plus', onclick: () => custom.click() }, '+'), custom));
+  const saved = jget(CUSTOM_KEY, []);
+  const savedRow = h('div', { class: 'swrow saved' }, saved.map(swatch));
+  const panel = h('div', { class: 'cpick' });
+  panel.hidden = true;
+  const plus = h('button', { class: 'plus', onclick: () => { panel.hidden = !panel.hidden; if (!panel.hidden) build(); } }, '+');
+  box.append(h('div', { class: 'swcustom' }, savedRow, plus), panel);
+
+  function build() {
+    panel.replaceChildren();
+    let hsv = hexToHsv(validHex(value) ? value : '#2962ff');
+    const preview = h('span', { class: 'cp-prev' });
+    const hex = h('input', { class: 'tvin cp-hex', spellcheck: false });
+    const add = h('button', { class: 'tvbtn2 cp-add' }, 'Add');
+    const area = h('div', { class: 'cp-area' }, h('i', { class: 'cp-thumb' }));
+    const hue = h('div', { class: 'cp-hue' }, h('i', { class: 'cp-mark' }));
+    const paint = (fromInput) => {
+      const col = hsvToHex(hsv.h, hsv.s, hsv.v);
+      value = col;
+      preview.style.background = col;
+      if (!fromInput) hex.value = col;
+      area.style.background = `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${hsvToHex(hsv.h, 1, 1)})`;
+      area.firstChild.style.left = `${hsv.s * 100}%`;
+      area.firstChild.style.top = `${(1 - hsv.v) * 100}%`;
+      hue.firstChild.style.top = `${(hsv.h / 360) * 100}%`;
+      onChange({ color: col });
+    };
+    const drag = (el, fn) => {
+      el.onpointerdown = (e) => {
+        el.setPointerCapture(e.pointerId);
+        const go = (ev) => { const r = el.getBoundingClientRect(); fn(clamp01((ev.clientX - r.left) / r.width), clamp01((ev.clientY - r.top) / r.height)); paint(false); };
+        go(e);
+        el.onpointermove = go;
+        el.onpointerup = () => { el.onpointermove = null; el.onpointerup = null; };
+      };
+    };
+    drag(area, (x, y) => { hsv.s = x; hsv.v = 1 - y; });
+    drag(hue, (x, y) => { hsv.h = Math.min(359.9, y * 360); });
+    hex.oninput = () => { const t = hex.value.startsWith('#') ? hex.value : `#${hex.value}`; if (validHex(t)) { hsv = hexToHsv(t); paint(true); } };
+    add.onclick = () => {
+      const col = hsvToHex(hsv.h, hsv.s, hsv.v);
+      const list = [col, ...jget(CUSTOM_KEY, []).filter((x) => x !== col)].slice(0, 10);
+      jset(CUSTOM_KEY, list);
+      savedRow.replaceChildren(...list.map(swatch));
+      panel.hidden = true;
+    };
+    panel.append(h('div', { class: 'cp-top' }, preview, hex, add), h('div', { class: 'cp-body' }, area, hue));
+    paint(false);
+  }
   if (opacity != null) {
     const val = h('span', {}, `${Math.round(opacity * 100)}%`);
     const sl = h('input', { type: 'range', min: 0, max: 100, value: Math.round(opacity * 100) });
@@ -408,7 +469,7 @@ const colorWithOp = (hex, a) => {
 };
 
 // ---------- templates ----------
-const TPL_FIELDS = ['color', 'width', 'dash', 'fill', 'fillOn', 'fillOp', 'extL', 'extR', 'mid', 'tc', 'ts', 'bold', 'italic', 'tv', 'th'];
+const TPL_FIELDS = ['fib', 'co', 'tco', 'lco', 'color', 'width', 'dash', 'fill', 'fillOn', 'fillOp', 'extL', 'extR', 'mid', 'tc', 'ts', 'bold', 'italic', 'tv', 'th'];
 function templateMenu(anchor, id) {
   const o = D.get(id);
   const key = D.edOfId(id).key || o.name;
@@ -445,13 +506,13 @@ function renderFloat() {
   const underline = (b, color) => { b.append(h('i', { class: 'ul', style: `background:${color}` })); };
   btn(ICONS.template, 'Templates', (b) => templateMenu(b, id));
   if (caps.includes('pos')) {
-    underline(btn(ICONS.pen, 'Lines color', (a) => colorPicker(a, ed.lc, (v) => D.patch(id, { lc: v.color }))), ed.lc);
+    underline(btn(ICONS.pen, 'Lines color', (a) => colorPicker(a, ed.lc, (v) => D.patch(id, v.color ? { lc: v.color } : { lco: v.opacity }), ed.lco ?? 1)), ed.lc);
     underline(btn(ICONS.bucket, 'Stop color', (a) => colorPicker(a, ed.sc, (v) => D.patch(id, v.color ? { sc: v.color } : { sop: v.opacity }), ed.sop)), ed.sc);
     underline(btn(ICONS.bucket, 'Target color', (a) => colorPicker(a, ed.gc, (v) => D.patch(id, v.color ? { gc: v.color } : { gop: v.opacity }), ed.gop)), ed.gc);
-    underline(btn('<span class="tbig">T</span>', 'Text color', (a) => colorPicker(a, ed.tc, (v) => D.patch(id, { tc: v.color }))), ed.tc);
+    underline(btn('<span class="tbig">T</span>', 'Text color', (a) => colorPicker(a, ed.tc, (v) => D.patch(id, v.color ? { tc: v.color } : { tco: v.opacity }), ed.tco ?? 1)), ed.tc);
   }
   if (caps.includes('line')) {
-    const b = btn(ICONS.pen, 'Line color', (a) => colorPicker(a, ed.color, (v) => D.patch(id, { color: v.color })));
+    const b = btn(ICONS.pen, 'Line color', (a) => colorPicker(a, ed.color, (v) => D.patch(id, v.color ? { color: v.color } : { co: v.opacity }), ed.co ?? 1));
     underline(b, ed.color);
   }
   if (caps.includes('fill')) {
@@ -459,7 +520,7 @@ function renderFloat() {
     underline(b, ed.fill);
   }
   if (caps.includes('text')) {
-    const b = btn('<span class="tbig">T</span>', 'Text color', (a) => colorPicker(a, ed.tc, (v) => D.patch(id, { tc: v.color })));
+    const b = btn('<span class="tbig">T</span>', 'Text color', (a) => colorPicker(a, ed.tc, (v) => D.patch(id, v.color ? { tc: v.color } : { tco: v.opacity }), ed.tco ?? 1));
     underline(b, ed.tc);
   }
   if (caps.includes('line')) {
@@ -527,9 +588,58 @@ function openDialog(id, tab) {
     s.onchange = () => fn(s.value);
     return s;
   };
+  const opBtn = (ck, ok) => swatchBtn(E()[ck], (b) => colorPicker(b, E()[ck], (c) => {
+    set(c.color ? { [ck]: c.color } : { [ok]: c.opacity });
+    b.style.setProperty('--c', colorWithOp(E()[ck], E()[ok] ?? 1));
+  }, E()[ok] ?? 1), E()[ok] ?? 1);
   const chk = (val, fn) => { const c = h('input', { type: 'checkbox', class: 'tvchk' }); c.checked = val; c.onchange = () => fn(c.checked); return c; };
 
+  const renderFib = () => {
+    const ed = E();
+    const f = ed.fib || D.FIB_DEFAULT;
+    const update = (mut) => { const nf = JSON.parse(JSON.stringify(E().fib || D.FIB_DEFAULT)); mut(nf); set({ fib: nf }); return nf; };
+    const ext = ed.extL && ed.extR ? 'both' : ed.extL ? 'left' : ed.extR ? 'right' : 'none';
+    const dashes = [['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted']];
+    const pick = (get, apply) => {
+      const cur = get();
+      return swatchBtn(cur.c, (b) => colorPicker(b, get().c, (v) => {
+        apply(v);
+        b.style.setProperty('--c', colorWithOp(get().c, get().o ?? 1));
+      }, cur.o ?? 1), cur.o ?? 1);
+    };
+    body.append(
+      row('Trendline',
+        chk(f.tl, (v) => update((n) => { n.tl = v; })),
+        pick(() => ({ c: (E().fib || f).tlc, o: (E().fib || f).tlo }), (v) => update((n) => { if (v.color) n.tlc = v.color; else n.tlo = v.opacity; })),
+        select(dashes, f.tldash, (x) => update((n) => { n.tldash = x; }), 90)),
+      row('Levels line',
+        select(dashes, ed.dash, (x) => set({ dash: x }), 110),
+        select([[1, '1px'], [2, '2px'], [3, '3px'], [4, '4px']], ed.width, (x) => set({ width: Number(x) }), 80)),
+      row('Extend', select([['none', "Don't extend"], ['left', 'Left'], ['right', 'Right'], ['both', 'Both']], ext, (x) => set({ extL: x === 'left' || x === 'both', extR: x === 'right' || x === 'both' }), 180)));
+    const grid = h('div', { class: 'fibgrid' });
+    const cell = (i) => {
+      const lv = () => (E().fib || D.FIB_DEFAULT).levels[i];
+      const num = h('input', { type: 'number', step: '0.001', class: 'tvin' });
+      num.value = lv().r;
+      num.disabled = !lv().on;
+      num.onchange = () => { const v = parseFloat(num.value); if (Number.isFinite(v)) update((n) => { n.levels[i].r = v; }); else num.value = lv().r; };
+      const on = chk(lv().on, (v) => { num.disabled = !v; update((n) => { n.levels[i].on = v; }); });
+      const sw = pick(lv, (v) => update((n) => { if (v.color) n.levels[i].c = v.color; else n.levels[i].o = v.opacity; }));
+      return h('div', { class: 'fibcell' }, on, num, sw);
+    };
+    for (let i = 0; i < 12; i++) grid.append(cell(i), cell(i + 12));
+    body.append(grid);
+    const one = swatchBtn('#787b86', (b) => colorPicker(b, f.levels[0].c, (v) => update((n) => n.levels.forEach((l) => { if (v.color) l.c = v.color; else l.o = v.opacity; })).levels && renderTab(), 1));
+    one.classList.add('two');
+    const bgOp = h('input', { type: 'range', min: 0, max: 100, class: 'fibop', value: Math.round(f.bgOp * 100) });
+    bgOp.oninput = () => update((n) => { n.bgOp = bgOp.value / 100; });
+    body.append(
+      h('div', { class: 'drow fibone' }, h('span', { class: 'dl' }, 'Use one color'), one),
+      h('div', { class: 'drow' }, h('label', { class: 'chkrow' }, chk(f.bg, (v) => update((n) => { n.bg = v; })), 'Background'), bgOp),
+      h('div', { class: 'drow' }, h('label', { class: 'chkrow' }, chk(f.rev, (v) => update((n) => { n.rev = v; })), 'Reverse')));
+  };
   const renderStyle = () => {
+    if (key === 'fib') return renderFib();
     const ed = E();
     const boxy = caps.includes('fill');
     if (caps.includes('extend')) {
@@ -538,7 +648,7 @@ function openDialog(id, tab) {
     }
     if (caps.includes('line')) {
       body.append(row(boxy ? 'Border' : 'Line',
-        swatchBtn(ed.color, (b) => colorPicker(b, ed.color, (c) => { set({ color: c.color }); b.style.setProperty('--c', c.color); })),
+        opBtn('color', 'co'),
         select([[1, '1px'], [2, '2px'], [3, '3px'], [4, '4px']], ed.width, (x) => set({ width: Number(x) }), 70),
         select([['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted']], ed.dash, (x) => set({ dash: x }), 90)));
     }
@@ -563,7 +673,7 @@ function openDialog(id, tab) {
     if (ed.kind === 'label') ta.disabled = true;
     ta.oninput = () => set({ text: ta.value });
     body.append(
-      h('div', { class: 'dfmt' }, swatchBtn(ed.tc, (b) => colorPicker(b, ed.tc, (c) => { set({ tc: c.color }); b.style.setProperty('--c', c.color); })), size, bold, ital),
+      h('div', { class: 'dfmt' }, opBtn('tc', 'tco'), size, bold, ital),
       ta);
     if (ed.kind === 'text' || ed.kind === 'note' || ed.kind === 'label' || ed.kind === 'emoji') return;
     body.append(h('div', { class: 'drow al' }, h('span', { class: 'dl' }, 'Text alignment'),
@@ -614,10 +724,10 @@ function openDialog(id, tab) {
       })), { cls: 'tvflyout' });
     };
     body.append(
-      row('Lines', swatchBtn(ed.lc, (b) => colorPicker(b, ed.lc, (c) => { set({ lc: c.color }); b.style.setProperty('--c', c.color); })), dashSel),
+      row('Lines', opBtn('lc', 'lco'), dashSel),
       colorRow('Stop color', 'sc', 'sop'),
       colorRow('Target color', 'gc', 'gop'),
-      row('Text', swatchBtn(ed.tc, (b) => colorPicker(b, ed.tc, (c) => { set({ tc: c.color }); b.style.setProperty('--c', c.color); })),
+      row('Text', opBtn('tc', 'tco'),
         select([10, 11, 12, 14, 16, 20, 24].map((n) => [n, String(n)]), ed.ts, (x) => set({ ts: Number(x) }), 80)),
       check('Price labels', 'plabels'),
       h('div', { class: 'dsec' }, 'INFO'),
@@ -691,7 +801,7 @@ function openDialog(id, tab) {
   document.addEventListener('keydown', onKey, true);
   const tplBtn = h('button', { class: 'tvbtn2 ghost', 'data-keeppop': true, onclick: () => templateMenu(tplBtn, id) }, 'Template ', h('span', { html: ICONS.chevdown }));
   dialogEl = h('div', { class: 'tvmodal', onpointerdown: (e) => { if (e.target === dialogEl) finish(false); } },
-    h('div', { class: 'tvdialog' },
+    h('div', { class: key === 'fib' ? 'tvdialog fib' : 'tvdialog' },
       h('div', { class: 'dhead' }, title, h('button', { class: 'pen', title: 'Rename', html: ICONS.edit, onclick: () => { const n = prompt('Drawing name', E().title || def.label); if (n != null) { set({ title: n }); title.textContent = n || def.label; } } }),
         h('button', { class: 'x', html: ICONS.close, onclick: () => finish(false) })),
       tabBar, body,

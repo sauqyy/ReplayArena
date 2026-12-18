@@ -8,7 +8,7 @@ import './journal.css';
 import './dashboard.css';
 import './dropdown.js';
 import { makeMovable } from './movable.js';
-import { SESSION_LEVELS } from './sessionlevels.js';
+import { SESSION_LEVELS, setDailySource } from './sessionlevels.js';
 import { initTouchDraw } from './touchdraw.js';
 import * as Journal from './journal.js';
 import { initOrderTools } from './ordertools.js';
@@ -26,6 +26,7 @@ import { DB_BASE } from './journal.js';
 import { MARKET_SESSIONS, sessionOpen, openSessionEditor, sessionLength } from './marketsessions.js';
 import { createPlan, BUFFER_CANDLES } from './sessionplan.js';
 import { setupRace } from './race/race.js';
+import { NEAREST_FVG, setFvgSource } from './nearestfvg.js';
 
 const $ = (id) => document.getElementById(id);
 const RACE = window.__race; // set by boot.js when this page is a race
@@ -143,6 +144,17 @@ const chart = init('chart', {
   },
 });
 chart.setPriceVolumePrecision(2, 0);
+let fvgVersion = 0;
+setFvgSource(
+  async (tf, end, limit) => toRows(await api(`/api/bars?tf=${tf}&end=${Math.floor(end)}&limit=${limit}`)),
+  () => chart.overrideIndicator({ name: NEAREST_FVG, calcParams: [++fvgVersion] }, 'candle_pane'),
+  () => sim.nowT,
+);
+let levelsVersion = 0;
+setDailySource(
+  async (end, limit) => toRows(await api(`/api/bars?tf=86400&end=${end}&limit=${limit}`)),
+  () => chart.overrideIndicator({ name: SESSION_LEVELS, calcParams: [++levelsVersion] }, 'candle_pane'),
+);
 chart.setTimezone(tz);
 initFutureAxis(chart, () => tz);
 new ResizeObserver(() => chart.resize()).observe($('chart'));
@@ -674,7 +686,7 @@ function afterTrade() {
 let orderTools = null; // Sell/Buy box, right-click menu, ticket and order tags (ordertools.js)
 
 // ---------- indicators ----------
-const MAIN_IND = [SESSION_LEVELS, 'MA', 'EMA', 'SMA', 'BOLL', 'SAR', 'VWAP'];
+const MAIN_IND = [SESSION_LEVELS, NEAREST_FVG, 'MA', 'EMA', 'SMA', 'BOLL', 'SAR', 'VWAP'];
 const SUB_IND = ['VOL', 'MACD', 'RSI', 'KDJ', 'CCI', 'OBV'];
 const subPanes = {};
 function renderIndicators() {
@@ -693,15 +705,18 @@ function renderIndicators() {
         else chart.removeIndicator(subPanes[name], name);
       };
       menu.appendChild(l);
-      // Session levels stay switched on (or off) across reloads.
-      if (name === SESSION_LEVELS) {
+      // Session levels (on unless switched off) and the strategies (off unless switched on) survive reloads.
+      const saved = { [SESSION_LEVELS]: 'nq-replay-levels', [NEAREST_FVG]: 'nq-replay-nearest-fvg' }[name];
+      if (saved) {
         const box = l.firstElementChild;
-        const toggle = box.onchange;
+        const show = box.onchange;
+        const toggle = show;
         box.onchange = (e) => {
           toggle(e);
-          try { localStorage.setItem('nq-replay-levels', box.checked ? '1' : '0'); } catch { /* ignore */ }
+          try { localStorage.setItem(saved, box.checked ? '1' : '0'); } catch { /* ignore */ }
         };
-        try { box.checked = localStorage.getItem('nq-replay-levels') !== '0'; } catch { box.checked = true; }
+        const onByDefault = name === SESSION_LEVELS;
+        try { box.checked = onByDefault ? localStorage.getItem(saved) !== '0' : localStorage.getItem(saved) === '1'; } catch { box.checked = onByDefault; }
         if (box.checked) toggle({ target: box });
       }
     }

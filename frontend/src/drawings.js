@@ -14,6 +14,8 @@ export const BASE = {
   locked: false, title: '',
 };
 
+// A colour with its own opacity (1 or unset leaves it as it is).
+export const ca = (hex, a) => (a == null || a >= 1 ? hex : rgba(hex, a));
 export function rgba(hex, a) {
   let h = String(hex).replace('#', '');
   if (h.length === 3) h = [...h].map((c) => c + c).join('');
@@ -28,9 +30,9 @@ export function stylesOf(ed) {
   const poly = {
     style: ed.fillOn ? 'stroke_fill' : 'stroke',
     color: rgba(ed.fill, ed.fillOp),
-    borderColor: ed.color, borderSize: ed.width, borderStyle: d.style, borderDashedValue: d.dashedValue,
+    borderColor: ca(ed.color, ed.co), borderSize: ed.width, borderStyle: d.style, borderDashedValue: d.dashedValue,
   };
-  const line = { color: ed.color, size: ed.width, style: d.style, dashedValue: d.dashedValue };
+  const line = { color: ca(ed.color, ed.co), size: ed.width, style: d.style, dashedValue: d.dashedValue };
   return { line, polygon: poly, rect: { ...poly, borderRadius: 0 }, circle: poly, arc: line };
 }
 
@@ -54,7 +56,7 @@ export const DEFS = {
   vline: { label: 'Vertical line', ov: 'tv_vline', caps: ['line', 'text'] },
   crossline: { label: 'Crossline', ov: 'tv_cross', caps: ['line'] },
   channel: { label: 'Parallel channel', ov: 'tv_channel', caps: ['line', 'extend', 'fill', 'text'], ed: { fillOp: 0.1 } },
-  fib: { label: 'Fib retracement', ov: 'tv_fib', caps: ['line', 'extend', 'text'], ed: { dash: 'solid', width: 1 } },
+  fib: { label: 'Fib retracement', ov: 'tv_fib', caps: ['extend'], ed: { dash: 'solid', width: 1 } },
   xabcd: { label: 'XABCD pattern', ov: 'tv_xabcd', caps: ['line', 'fill'], ed: { labels: ['X', 'A', 'B', 'C', 'D'], color: '#089981', fill: '#089981', fillOp: 0.15 } },
   hs: { label: 'Head and shoulders', ov: 'tv_hs', caps: ['line', 'fill'], ed: { labels: ['', 'LS', '', 'H', '', 'RS', ''], color: '#2962ff', fillOp: 0.12 } },
   abcd: { label: 'ABCD pattern', ov: 'tv_abcd', caps: ['line'], ed: { labels: ['A', 'B', 'C', 'D'], color: '#089981' } },
@@ -157,7 +159,7 @@ function textFigs(ed, bx, text = ed.text, interactive = false) {
   return [{ type: 'text', ignoreEvent: !interactive, attrs, styles: textStyle(ed) }];
 }
 const textStyle = (ed, extra = {}) => ({
-  style: 'fill', color: ed.tc, size: ed.ts,
+  style: 'fill', color: ca(ed.tc, ed.tco), size: ed.ts,
   weight: `${ed.italic ? 'italic ' : ''}${ed.bold ? 'bold' : 'normal'}`,
   family: 'Trebuchet MS, Roboto, sans-serif',
   backgroundColor: 'rgba(0,0,0,0)', borderSize: 0,
@@ -238,25 +240,41 @@ reg('tv_channel', 4, ({ c, ed }) => {
     line(mid, { style: 'dashed', dashedValue: [4, 4], size: 1 }),
   ].concat(textFigs(ed, bbox([...a, ...b])));
 });
-const FIB = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#00bcd4'], [1, '#787b86']];
+// Fib levels, in the order the settings dialog lists them: the left column, then the right one.
+const FIB_LEVELS = [
+  [0, 1], [0.705, 0], [0.62, 0], [0.5, 0], [0.79, 0], [2.5, 0], [1, 1], [-2.5, 1], [2, 0], [-2.25, 1], [2.25, 0], [4, 0],
+  [-2, 1], [-4.5, 1], [4.25, 0], [4.5, 0], [-4.25, 1], [-4, 1], [2.272, 0], [2, 0], [3.272, 0], [4, 0], [4.414, 0], [4.764, 0],
+];
+const FIB_COLORS = { 18: '#ff9800', 19: '#089981', 21: '#f23645', 22: '#e91e63', 23: '#089981' };
+export const FIB_DEFAULT = {
+  levels: FIB_LEVELS.map(([r, on], i) => ({ r, on: !!on, c: FIB_COLORS[i] || '#787b86', o: 1 })),
+  bg: true, bgOp: 0.15, rev: false, tl: false, tlc: '#787b86', tlo: 1, tldash: 'dashed',
+};
 reg('tv_fib', 3, ({ c, ed, pts, bounding }) => {
   if (c.length < 2) return [];
-  const xl = Math.min(c[0].x, c[1].x);
+  const f = ed.fib || FIB_DEFAULT;
+  const xl = ed.extL ? 0 : Math.min(c[0].x, c[1].x);
   const xr = ed.extR ? bounding.width : Math.max(c[0].x, c[1].x);
-  const yAt = (r) => c[1].y + (c[0].y - c[1].y) * r;
+  const [a, b] = f.rev ? [c[0], c[1]] : [c[1], c[0]];
+  const [pa, pb] = f.rev ? [pts[0], pts[1]] : [pts[1], pts[0]];
+  const yAt = (r) => a.y + (b.y - a.y) * r;
+  const levels = f.levels.filter((l) => l.on && Number.isFinite(l.r)).sort((p, q) => p.r - q.r);
   const out = [];
-  for (let i = 0; i < FIB.length - 1; i++) {
-    const ya = yAt(FIB[i][0]);
-    const yb = yAt(FIB[i + 1][0]);
-    out.push({ type: 'rect', ignoreEvent: true, attrs: { x: xl, y: Math.min(ya, yb), width: xr - xl, height: Math.abs(yb - ya) }, styles: { style: 'fill', color: rgba(FIB[i + 1][1], 0.1), borderSize: 0 } });
+  if (f.bg) {
+    for (let i = 0; i < levels.length - 1; i++) {
+      const ya = yAt(levels[i].r);
+      const yb = yAt(levels[i + 1].r);
+      out.push({ type: 'rect', ignoreEvent: true, attrs: { x: xl, y: Math.min(ya, yb), width: xr - xl, height: Math.abs(yb - ya) }, styles: { style: 'fill', color: rgba(levels[i + 1].c, f.bgOp), borderSize: 0 } });
+    }
   }
-  FIB.forEach(([r, col]) => {
-    const y = yAt(r);
-    out.push(line([{ x: xl, y }, { x: xr, y }], { color: col, size: ed.width }));
-    const v = pts[1].value + (pts[0].value - pts[1].value) * r;
-    out.push({ type: 'text', ignoreEvent: true, attrs: { x: xl - 6, y, text: `${r} (${fmtPx(v)})`, align: 'right', baseline: 'middle' }, styles: textStyle(ed, { color: col, size: 12 }) });
+  const d = dashOf(ed.dash);
+  levels.forEach((l) => {
+    const y = yAt(l.r);
+    out.push(line([{ x: xl, y }, { x: xr, y }], { color: ca(l.c, l.o), size: ed.width, style: d.style, dashedValue: d.dashedValue }));
+    const v = pa.value + (pb.value - pa.value) * l.r;
+    out.push({ type: 'text', ignoreEvent: true, attrs: { x: xl - 6, y, text: `${l.r} (${fmtPx(v)})`, align: 'right', baseline: 'middle' }, styles: textStyle(ed, { color: ca(l.c, l.o), size: 12 }) });
   });
-  out.push(line([c[0], c[1]], { style: 'dashed', dashedValue: [4, 4], size: 1, color: '#787b86' }));
+  if (f.tl) out.push(line([c[0], c[1]], { ...dashOf(f.tldash), size: 1, color: ca(f.tlc, f.tlo) }));
   return out;
 });
 function labeled(links, fills, dashes) {
@@ -350,11 +368,11 @@ reg('tv_triangle', 4, ({ c, ed }) => (c.length < 2 ? [] : [poly(c)].concat(textF
 reg('tv_polyline', 6, ({ c, ed }) => (c.length < 2 ? [] : [poly(c)].concat(textFigs(ed, bbox(c)))));
 reg('tv_path', 4, ({ c, ed }) => {
   if (c.length < 2) return [];
-  return [line(c), poly(arrowHead(c[c.length - 2], c[c.length - 1], 12), { style: 'fill', color: ed.color, borderSize: 0 })].concat(textFigs(ed, bbox(c)));
+  return [line(c), poly(arrowHead(c[c.length - 2], c[c.length - 1], 12), { style: 'fill', color: ca(ed.color, ed.co), borderSize: 0 })].concat(textFigs(ed, bbox(c)));
 });
 reg('tv_arrow', 3, ({ c, ed }) => {
   if (c.length < 2) return [];
-  return [line(c), poly(arrowHead(c[0], c[1], 12), { style: 'fill', color: ed.color, borderSize: 0 })].concat(textFigs(ed, bbox(c)));
+  return [line(c), poly(arrowHead(c[0], c[1], 12), { style: 'fill', color: ca(ed.color, ed.co), borderSize: 0 })].concat(textFigs(ed, bbox(c)));
 });
 reg('tv_arrowm', 3, ({ c, ed }) => {
   if (c.length < 2) return [];
@@ -373,7 +391,7 @@ reg('tv_arrowmark', 2, ({ c, ed }) => {
   const { x, y } = c[0];
   const s = ed.dir === 'up' ? 1 : -1;
   const pts = [[0, 0], [14, 15], [6, 15], [6, 36], [-6, 36], [-6, 15], [-14, 15]].map(([dx, dy]) => ({ x: x + dx, y: y + s * dy }));
-  return [poly(pts, { style: 'fill', color: ed.color, borderSize: 0 })].concat(textFigs(ed, { x0: x, x1: x, y0: y - (s > 0 ? 0 : 36), y1: y + (s > 0 ? 36 : 0) }));
+  return [poly(pts, { style: 'fill', color: ca(ed.color, ed.co), borderSize: 0 })].concat(textFigs(ed, { x0: x, x1: x, y0: y - (s > 0 ? 0 : 36), y1: y + (s > 0 ? 36 : 0) }));
 });
 const sampled = (pts) => ({ c, ed }) => (c.length < 2 ? [] : [line(pts(c))].concat(textFigs(ed, bbox(c))));
 reg('tv_curve', 4, sampled((c) => (c.length < 3 ? c : bezier([c[0], c[2], c[1]]))));
@@ -401,7 +419,7 @@ reg('tv_brush', 2, ({ c, ed, barSpace, yAxis, pts }) => {
   const rel = ed.rel;
   if (!rel || !yAxis) return [];
   const co = rel.map(([rx, dv]) => ({ x: c[0].x + rx * barSpace.bar, y: yAxis.convertToPixel(pts[0].value + dv) }));
-  const col = ed.hl ? rgba(ed.color, 0.4) : ed.color;
+  const col = ed.hl ? rgba(ed.color, 0.4 * (ed.co ?? 1)) : ca(ed.color, ed.co);
   return [line(co, { color: col, size: ed.hl ? ed.width * 6 : ed.width, style: 'solid' })];
 }, { needDefaultPointFigure: false, performEventPressedMove: () => {} });
 
@@ -412,7 +430,7 @@ reg('tv_text', 2, ({ c, ed, pts }) => {
   if (!text) text = ' ';
   const boxed = ed.kind === 'note' || ed.kind === 'label';
   const st = boxed
-    ? textStyle(ed, { style: 'stroke_fill', backgroundColor: rgba(ed.fill, ed.fillOp), borderColor: ed.color, borderSize: ed.width, borderRadius: 3, paddingLeft: 7, paddingRight: 7, paddingTop: 5, paddingBottom: 5 })
+    ? textStyle(ed, { style: 'stroke_fill', backgroundColor: rgba(ed.fill, ed.fillOp), borderColor: ca(ed.color, ed.co), borderSize: ed.width, borderRadius: 3, paddingLeft: 7, paddingRight: 7, paddingTop: 5, paddingBottom: 5 })
     : textStyle(ed);
   if (ed.kind === 'emoji') st.size = ed.ts;
   const lines = String(text).split('\n');
@@ -501,9 +519,9 @@ reg('tv_long', 2, ({ c, ed, pts, overlay }) => {
   const x0 = c[0].x;
   const x1 = Math.max(c[1].x, x0 + 10);
   const entry = c[0].y;
-  const lineSt = { color: ed.lc, size: 1, ...dashOf(ed.ldash) };
+  const lineSt = { color: ca(ed.lc, ed.lco), size: 1, ...dashOf(ed.ldash) };
   const box = (y, col, op) => ({ type: 'rect', attrs: { x: x0, y: Math.min(entry, y), width: x1 - x0, height: Math.abs(y - entry) }, styles: { style: 'fill', color: rgba(col, op), borderSize: 0 } });
-  const label = (txt, x, y, col) => ({ type: 'text', ignoreEvent: true, attrs: { x, y, text: txt, align: 'center', baseline: 'middle' }, styles: textStyle(ed, { color: ed.tc, size: ed.ts, backgroundColor: col, borderRadius: 3, paddingLeft: 7, paddingRight: 7, paddingTop: 4, paddingBottom: 4 }) });
+  const label = (txt, x, y, col) => ({ type: 'text', ignoreEvent: true, attrs: { x, y, text: txt, align: 'center', baseline: 'middle' }, styles: textStyle(ed, { color: ca(ed.tc, ed.tco), size: ed.ts, backgroundColor: col, borderRadius: 3, paddingLeft: 7, paddingRight: 7, paddingTop: 4, paddingBottom: 4 }) });
   const pv = opts.getPointValue?.() ?? 20;
   const qty = ed.qty || 1;
   const stats = (v) => {
