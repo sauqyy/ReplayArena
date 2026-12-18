@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "nq-replay"
 version = "0.7.10"
 edition = "2021"
