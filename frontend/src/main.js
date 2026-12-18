@@ -302,10 +302,27 @@ function flush() {
   updateUI();
 }
 
-async function advance(n, completeCandle = false) {
+async function advance(n, completeCandle = false, align = 0) {
   if (busy) return;
   busy = true;
   try {
+    // Aligned step: land on the next multiple of the unit (15:18:05 + 30s -> 15:18:30, not 15:18:35).
+    if (align > 1 && sim.nowT) {
+      const until = (Math.floor(sim.nowT / align) + 1) * align;
+      while (sim.nowT < until) {
+        if (sim.idx >= sim.base.length && !(await ensureAhead(1))) {
+          pause();
+          toast('End of data');
+          break;
+        }
+        reveal(sim.base[sim.idx]);
+        sim.idx++;
+      }
+      flush();
+      busy = false;
+      await plan.check();
+      return;
+    }
     // Skip runs to the end of the current unit picked in the speed dropdown (e.g. 1m), whatever the chart timeframe.
     const tf = completeCandle ? Math.max(speed, sim.resSec) : TF[tfKey];
     let target = null;
@@ -845,7 +862,7 @@ function wire() {
 Ctrl+Space or Shift+→: skip to the end of the current ${u}`; };
   $('btn-step').onclick = () => {
     pause();
-    advance(stepBars());
+    advance(stepBars(), false, speed);
   };
   const fixStepTitle = () => { $('btn-step').title = stepTitle(); };
   fixStepTitle();
@@ -974,7 +991,7 @@ Ctrl+Space or Shift+→: skip to the end of the current ${u}`; };
       playing ? pause() : play();
     } else if (e.code === 'ArrowRight') {
       pause();
-      e.shiftKey ? advance(0, true) : advance(stepBars());
+      e.shiftKey ? advance(0, true) : advance(stepBars(), false, speed);
     }
   });
 }
